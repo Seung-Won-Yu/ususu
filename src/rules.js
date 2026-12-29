@@ -82,7 +82,7 @@ export function lead(phone, items, { weeks }) {
   // 안 따라오는 것 가운데, 이 폰을 권한 답이 한 번도 챙기라고 하지 않은 것
   // 원문을 아직 읽지 않은 답이 섞여 있으면 읽은 것만으로 말하고, 하나도 읽지 않았으면 말하지 않는다.
   const c = b?.care, fell = falls(items), mute = c?.of ? fell.filter((i) => c[i.id] === 0) : [], all = b && c?.of === b.n;
-  const what = !mute.length ? "" : mute.length === fell.length ? `이 ${mute.length}가지를` : mute.length > 2 ? `이 가운데 ${mute.length}가지를` : obj(mute.map((i) => i.short ?? i.label).join(", ")), none = `${what} 챙기라고 한 답은 없었습니다.`;
+  const part = mute.length > 2 && mute.length < fell.length, what = !mute.length ? "" : part ? `${fell.length}가지 중 ${mute.length}가지는` : mute.length === fell.length ? `이 ${mute.length}가지를` : obj(mute.map((i) => i.short ?? i.label).join(", ")), none = part ? `${what} 챙기라고 한 답이 없었습니다.` : `${what} 챙기라고 한 답은 없었습니다.`;
   // 카톡이 옮겨지는 것은 두 폰의 버전이 맞을 때뿐이라, 이 조건만은 첫 화면에서 빼지 않는다.
   const only = items.some((i) => i.id === "talk" && i.s === "stay" && phone.kind === "galaxy") ? "카톡은 두 폰 모두 안드로이드 12 이상일 때만 따라옵니다." : "";
   return [...(!mute.length ? [seen] : all ? [`이 폰을 권한 AI 답 ${num(b.n)}편 가운데 ${none}`] : [seen, `원문을 읽은 ${num(c.of)}편 가운데 ${none}`]), only].filter(Boolean);

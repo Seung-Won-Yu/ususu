@@ -70,7 +70,7 @@ test("된다고 한 답은 원문에 적은 말을 한 줄씩 옮기고, 몇 편
   for (const p of gr.phones) for (const l of p.best?.lines ?? []) assert.ok(l.quote.length <= 40, l.quote);
 });
 test("아직 읽지 않은 답이 섞이면 읽은 편수로만 말하고, 하나도 읽지 않았으면 말하지 않는다", () => {
-  const say = (of) => plain(V.leadHtml(V.state(withBest("galaxy-a17", { care: none(of) }), "galaxy", "galaxy-a17"))); assert.match(say(5), /AI 답 5편 가운데 이 3가지를 챙기라고 한 답은 없었습니다/); assert.match(say(3), /원문을 읽은 3편 가운데 이 3가지를/); assert.doesNotMatch(say(0), /없었습니다/); assert.match(say(0), /효도폰을 물은 AI 답 \d+편 중 5편이 이 폰을 권했습니다/);
+  const say = (of) => plain(V.leadHtml(V.state(withBest("galaxy-a17", { care: none(of) }), "galaxy", "galaxy-a17"))); assert.match(say(5), /AI 답 5편 가운데 이 3가지를 챙기라고 한 답은 없었습니다/); assert.match(say(3), /원문을 읽은 3편 가운데 이 3가지를/); assert.doesNotMatch(say(0), /없었습니다/); assert.match(plain(V.leadHtml(V.state(withBest("galaxy-a17", { care: { ...none(5), talk: 1 } }), "iphone", "galaxy-a17"))), /AI 답 5편 가운데 5가지 중 4가지는 챙기라고 한 답이 없었습니다/); assert.match(say(0), /효도폰을 물은 AI 답 \d+편 중 5편이 이 폰을 권했습니다/);
   assert.match(plain(V.listHtml(V.state(withBest("galaxy-a17", { care: none(3) }), "galaxy", "galaxy-a17"))), /이 폰을 권한 AI 답 가운데 읽은 3편 중/);
 });
 test("폴더2가 이번 주 답에 없거나 측정을 한 주 건너뛰어도 거짓 문장이 없다", () => {

@@ -52,7 +52,8 @@ test("확인하지 못한 것은 된다고 하지 않는다", () => {
 });
 test("한 번도 말하지 않은 것만 말하지 않았다고 한다", () => {
   const say = (care) => R.lead({ ...P.a17, best: { text: "효도폰 추천해 줘", answers: 24, n: 14, care: { of: 14, ...care } } }, R.follow("galaxy", P.a17), { weeks: 4 }).join(" ");
-  assert.match(say({ talk: 1, transit: 0, idcard: 0, bank: 0 }), /AI 답 14편 가운데 이 3가지를 챙기라고 한 답은 없었습니다/); assert.match(say({ talk: 1, transit: 2, idcard: 0, bank: 1 }), / 신분증을 챙기라고 한 답은 없었습니다/); assert.doesNotMatch(say({ talk: 0, transit: 1, idcard: 1, bank: 1 }), /없었습니다/); assert.match(say({ of: 9, transit: 0, idcard: 0, bank: 0 }), /24편 중 14편이 이 폰을 권했습니다\. 원문을 읽은 9편 가운데 이 3가지를/);
+  assert.match(say({ talk: 1, transit: 0, idcard: 0, bank: 0 }), /AI 답 14편 가운데 이 3가지를 챙기라고 한 답은 없었습니다/); assert.match(say({ talk: 1, transit: 2, idcard: 0, bank: 1 }), / 신분증을 챙기라고 한 답은 없었습니다/); assert.doesNotMatch(say({ talk: 0, transit: 1, idcard: 1, bank: 1 }), /없었습니다/);
+  assert.match(say({ of: 9, transit: 0, idcard: 0, bank: 0 }), /24편 중 14편이 이 폰을 권했습니다\. 원문을 읽은 9편 가운데 이 3가지를/);
 });
 test("카톡 된다는 답이 이어지면 몇 주째인지 말하고, 새 주를 아직 안 읽었으면 읽은 주까지만 말한다", () => {
   const say = (best) => R.lead({ ...P.folder2, os: 6, best: { text: "효도폰 추천해 줘", answers: 71, n: 11, ...best } }, R.follow("galaxy", P.folder2), { weeks: 10 }).join(" "), run = { n: 5, till: "2026-12-27", from: "2026-11-29" };
