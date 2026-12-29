@@ -4,15 +4,16 @@
 import { ITEMS } from "./rules.js";
 import { SHAPE } from "./glyphs.js";
 import { slot } from "./pour.js";
-import { THING, drawThings } from "./things.js";
+import { THING, drawRelief, drawThings } from "./things.js";
 
 const MAX = 12; // 그림자를 드리우는 물건의 최대 개수: 조각 여덟, 옛 폰, 새 폰(폴더폰은 둘)
 const VERT = `#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec3 bPos; layout(location=3) in vec3 bNor;
-uniform mat4 uModel; uniform vec3 uEye; uniform vec4 uView; uniform float uThick, uFlip, uFloor, uForm;
-out vec3 vP, vN, vL, vM; out vec2 vT;
+uniform mat4 uModel; uniform vec3 uEye, uBend; uniform vec4 uView; uniform float uThick, uFlip, uFloor, uForm;
+out vec3 vP, vN, vL, vM; out vec2 vT; flat out vec3 vX, vY;
 void main() {
-  vec3 p = mix(vec3(aPos.xy, aPos.z * uThick), bPos, uForm), n = normalize(mix(vec3(aNor.xy, aNor.z / uThick), bNor, uForm)); vT = bPos.xy;
+  float arc = dot(bPos.xy, uBend.xy); vec3 bent = vec3(bPos.xy, bPos.z + uBend.z * arc * arc), bn = bNor - vec3(uBend.xy * 2. * uBend.z * arc * bNor.z, 0.); // 종이와 인화지는 한쪽으로 조금 휜다
+  vec3 p = mix(vec3(aPos.xy, aPos.z * uThick), bent, uForm), n = normalize(mix(vec3(aNor.xy, aNor.z / uThick), bn, uForm)); vT = bPos.xy; vX = normalize(mat3(uModel) * vec3(1, 0, 0)); vY = normalize(mat3(uModel) * vec3(0, 1, 0));
   vec4 w = uModel * vec4(p, 1.); vP = w.xyz; vN = mat3(uModel) * n; vL = mix(aNor, bNor, uForm); vM = aPos; if (uFlip > 0.) w.y = 2. * uFloor - w.y;
   float s = (uEye.z - w.z) / uEye.z; vec2 at = uEye.xy * s + (w.xy - uEye.xy) + uView.xy * s;
   float n0 = 60., f = uEye.z * 2.2, d = uEye.z - w.z;
@@ -20,8 +21,8 @@ void main() {
 }`;
 const FRAG = `#version 300 es
 precision highp float; precision highp sampler2D;
-in vec3 vP, vN, vL, vM; in vec2 vT; out vec4 color;
-uniform vec3 uEye, uLight, uWall, uBase, uInk, uKey, uAmb; uniform vec4 uCell, uCell2, uSize, uPool; uniform vec2 uSpin, uSlab; uniform float uForm, uFloor, uUnit, uGlow, uDim, uClear, uFlip, uGloss, uFill; uniform vec4 uLamp; uniform int uKind, uSelf, uCount; uniform sampler2D uTex, uArt;
+in vec3 vP, vN, vL, vM; in vec2 vT; flat in vec3 vX, vY; out vec4 color;
+uniform vec3 uEye, uLight, uWall, uBase, uInk, uKey, uAmb; uniform vec4 uCell, uCell2, uSize, uPool; uniform vec2 uSpin, uSlab; uniform float uForm, uFloor, uUnit, uGlow, uDim, uClear, uFlip, uGloss, uFill; uniform vec4 uLamp, uMat; uniform int uKind, uSelf, uCount; uniform sampler2D uTex, uArt, uRelief;
 uniform vec3 uAt[${MAX}]; uniform vec4 uBox[${MAX}]; uniform mat3 uAxis[${MAX}];
 
 // 물건들까지의 거리. 모서리가 둥근 상자의 합이다.
@@ -34,7 +35,7 @@ float dist(vec3 p) {
 // 넓은 조명이 만드는 부드러운 그림자. 물건에서 멀수록 번진다.
 float shadow(vec3 p) {
   float t = max(2., (uSlab.x - p.z) / uLight.z), end = (uSlab.y - p.z) / uLight.z, r = 1.;
-  for (int i = 0; i < 32; i++) { if (t > end || r < -.98) break; float h = dist(p + uLight * t); r = min(r, 3.4 * h / t); t += clamp(abs(h) * .85, 3., 60.); }
+  for (int i = 0; i < 32; i++) { if (t > end || r < -.98) break; float h = dist(p + uLight * t); r = min(r, 3.4 * h / t); t += max(clamp(abs(h) * .85, 3., 60.), h * .5); } // 빈 곳은 크게 건너뛴다
   r = max(r, -1.); return .25 * (1. + r) * (1. + r) * (2. - r);
 }
 // 가까운 물건이 가리는 간접광
@@ -53,6 +54,7 @@ vec3 room(vec3 d, float blur) {
   c += uKey * (3.4 * panel(d, normalize(vec3(-.62, -.62, .5)), vec2(.52, .42), blur) + 1.5 * panel(d, normalize(vec3(.94, -.2, .28)), vec2(.13, .8), blur) + 1.1 * panel(d, normalize(vec3(.1, -.97, .2)), vec2(.9, .2), blur));
   return c;
 }
+float grain(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec4 h = fract(sin(vec4(dot(i, vec2(127.1, 311.7)), dot(i + vec2(1, 0), vec2(127.1, 311.7)), dot(i + vec2(0, 1), vec2(127.1, 311.7)), dot(i + 1., vec2(127.1, 311.7)))) * 43758.5); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
 float noise(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
 void main() {
   vec3 eye = uEye; if (uFlip > 0.) { if (uKind == 0 && vP.y > uFloor - 2.) discard; eye.y = 2. * uFloor - eye.y; }
@@ -66,13 +68,22 @@ void main() {
     float ndl = max(dot(n, uLight), 0.), up = -n.y * .5 + .5, a = open(vP + n * 1.5, n), s = (ndl > 0. ? shadow(vP + n * 2.) : 0.) * mix(.25, 1., spot);
     a *= mix(.55, 1., smoothstep(0., uUnit * .5, uFloor - vP.y + max(0., n.z) * uUnit * .1));
     vec3 amb = mix(uWall * .75 + .1, vec3(.78, .8, .82), up) * uAmb * mix(.3, 1., a), r = reflect(-v, n); float f = pow(1. - max(dot(n, v), 0.), 5.);
-    if (uKind == 1) { // 조각: 살짝 부푼 새틴 플라스틱
-      vec2 uv = vM.xy / uSize.xy; vec3 dome = normalize(n + vec3(uv * mix(.5, .12, uForm), 0.)); vec2 g = vec2(uSpin.x * uv.x + uSpin.y * uv.y, uSpin.x * uv.y - uSpin.y * uv.x) + .5;
-      float ink = vL.z > .5 ? texture(uTex, (uCell.xy + g) * uCell.zw).r * step(0., g.x) * step(g.x, 1.) * step(0., g.y) * step(g.y, 1.) : 0.;
-      vec2 o = vec2(uSpin.x * vT.x + uSpin.y * vT.y, uSpin.x * vT.y - uSpin.y * vT.x) / uSize.zw + .5; vec3 art = vL.z > .5 && uForm > 0. ? texture(uArt, (uCell2.xy + clamp(o, .004, .996)) * uCell2.zw).rgb * uForm : vec3(0);
-      vec3 b = mix(mix(mix(uBase, mix(uBase, vec3(1.), .72), art.g), uBase * .62, art.b), uInk, max(ink * (1. - uForm), art.r)); c = b * (mix(amb, vec3(.9, .82, .7) * uAmb.g * mix(.35, 1., a), step(1.01, uFill)) * .78 * uFill + uKey * 1.02 * max(dot(dome, uLight), 0.) * s) + room(reflect(-v, dome), .3) * (.045 + .5 * f) * mix(.5, 1., s) * a + uBase * uGlow;
+    if (uKind == 1) { // 조각. 폰 안에서는 살짝 부푼 새틴 플라스틱이고, 밖에서는 저마다의 재질(uMat)이다.
+      vec2 uv = vM.xy / uSize.xy; float top = step(.5, vL.z); vec2 g = vec2(uSpin.x * uv.x + uSpin.y * uv.y, uSpin.x * uv.y - uSpin.y * uv.x) + .5;
+      float key = top * texture(uTex, (uCell.xy + g) * uCell.zw).r * step(0., g.x) * step(g.x, 1.) * step(0., g.y) * step(g.y, 1.);
+      vec2 o = vec2(uSpin.x * vT.x + uSpin.y * vT.y, uSpin.x * vT.y - uSpin.y * vT.x) / uSize.zw + .5, at = (uCell2.xy + clamp(o, .004, .996)) * uCell2.zw, px = uCell2.zw / 420.;
+      float side = step(.5, uForm); // 앞면은 뒤집히며 옆으로 선 순간에 바뀐다
+      vec3 art = top * side * texture(uArt, at).rgb, cut = top * side * texture(uRelief, at).rgb; float foil = cut.g, rib = uMat.z * side;
+      vec2 h = top * side * vec2(texture(uRelief, at + vec2(px.x, 0)).r - texture(uRelief, at - vec2(px.x, 0)).r, texture(uRelief, at + vec2(0, px.y)).r - texture(uRelief, at - vec2(0, px.y)).r);
+      if (rib > 0.) { vec2 w = vT / uUnit * vec2(70., 105.); h += rib * .05 * (vec2(grain(w), grain(w + 37.)) - .5); } // 종이 결
+      h = vec2(uSpin.x * h.x - uSpin.y * h.y, uSpin.y * h.x + uSpin.x * h.y); vec3 m = normalize(n - (vX * h.x + vY * h.y) * .55), dome = normalize(m + (vX * uv.x + vY * uv.y) * mix(.5, .07, uForm));
+      vec3 b = mix(mix(mix(uBase, mix(uBase, vec3(1., .97, .9), .8), art.g), uBase * uBase * vec3(.62, .5, .5), art.b), uInk, max(key * (1. - side), art.r));
+      b = mix(b, mix(uBase, vec3(1., .97, .9), .7), uForm * (1. - top) * step(uMat.x, .45) * smoothstep(.75, .2, abs(vL.z)) * step(abs(uMat.w - .001), .5) * (uMat.w > 0. ? 1. : 0.)); // 카드와 사진의 흰 옆면
+      float lift = mix(1., mix(1.04, .72, step(1.01, uFill)), uForm), sheen = mix(.3, uMat.x, uForm), force = mix(1., uMat.y, uForm); vec3 fill = mix(amb, vec3(.9, .82, .7) * uAmb.g * mix(.35, 1., a), step(1.01, uFill)) * .78 * uFill;
+      vec3 bounce = room(reflect(-v, mix(dome, m, foil)), mix(sheen, .12, foil)), f0 = mix(vec3(.045), b * .85 + .1, foil);
+      c = b * (1. - .75 * foil) * lift * (fill + uKey * 1.02 * max(dot(dome, uLight), 0.) * s) + bounce * force * (f0 + (1. - f0) * .5 * f) * mix(mix(.5, 1., s), mix(.35, 1., s), uForm) * a + uBase * uGlow;
     } else if (uKind == 2) { // 휴대폰: 앞은 유리, 옆은 금속
-      float glass = smoothstep(.93, .985, vL.z); vec2 uv = vM.xy / uSize.xy + .5; vec3 scr = pow(texture(uTex, uv).rgb, vec3(2.2)) * uDim * mix(.55, 1., a);
+      float glass = smoothstep(.93, .985, vL.z); vec2 uv = vM.xy / uSize.xy + .5; float dusk = ndl > 0. ? s / mix(.25, 1., spot) : 1.; vec3 scr = pow(texture(uTex, uv).rgb, vec3(2.2)) * uDim * mix(.55, 1., a) * mix(mix(.2, .72, uGlow), 1., dusk); // 꺼져 가는 옛 폰에는 그림자가 짙게 진다
       vec3 pane = scr + room(normalize(r + vec3((uv - .5) * vec2(.5, .3), 0.)), .3) * (.022 + .6 * f) * mix(.4, 1., s), metal = uBase * (amb * .35 + .3 * uKey * ndl * s) + room(r, .16) * uBase * 1.25 * mix(.35, 1., a);
       c = mix(metal, pane, glass);
     } else { // 단추
@@ -94,14 +105,25 @@ const rx = (a) => spin(a, 1, 2), ry = (a) => spin(a, 2, 0), rz = (a) => spin(a, 
 const lin = (hex) => [1, 3, 5].map((i) => Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2));
 
 // 모서리를 둥글린 판. 둘레를 따라 옆면과 모깎기를 두르고 앞뒤를 막는다.
-function slab(w, h, d, r, b, seg = 12, cut = 6) {
-  const ring = [[1, 1], [-1, 1], [-1, -1], [1, -1]].flatMap(([x, y], q) => Array.from({ length: seg + 1 }, (_, i) => { const a = ((q + i / seg) * Math.PI) / 2; return [x * (w / 2 - r), y * (h / 2 - r), Math.cos(a), Math.sin(a)]; }));
+function slab(w, h, d, r, b, seg = 12, cut = 6, tail = 0) {
+  const ring = [[1, 1], [-1, 1], [-1, -1], [1, -1]].flatMap(([x, y], q) => Array.from({ length: seg + 1 }, (_, i) => { const a = ((q + i / seg) * Math.PI) / 2; return [x * (w / 2 - r), y * (h / 2 - r), Math.cos(a), Math.sin(a), 1]; }));
+  if (tail) ring.splice(3 * (seg + 1), seg + 1, ...horn(w / 2, -h / 2, r, tail, seg + 1)); // 말풍선의 꼬리
   const half = Array.from({ length: cut + 1 }, (_, j) => { const a = ((j / cut) * Math.PI) / 2; return [b * (1 - Math.cos(a)), d / 2 - b + b * Math.sin(a), Math.cos(a), Math.sin(a)]; });
   const rows = [...half.map(([i, z, n, m]) => [i, -z, n, -m]).reverse(), ...half], v = [], idx = [], N = ring.length;
-  for (const [inset, z, n, m] of rows) for (const [x, y, c, s] of ring) v.push(x + c * (r - inset), y + s * (r - inset), z, c * n, s * n, m);
+  for (const [inset, z, n, m] of rows) for (const [x, y, c, s, k] of ring) v.push(x + c * (r - inset * k), y + s * (r - inset * k), z, c * n, s * n, m);
   for (let k = 0; k < rows.length - 1; k++) for (let i = 0; i < N; i++) { const a = k * N + i, e = k * N + ((i + 1) % N); idx.push(a, e, a + N, e, e + N, a + N); }
-  for (const [z, m, at] of [[-d / 2, -1, 0], [d / 2, 1, (rows.length - 1) * N]]) { const o = v.length / 6; v.push(0, 0, z, 0, 0, m); for (let i = 0; i < N; i++) idx.push(o, at + i, at + ((i + 1) % N)); }
+  // 앞뒤를 고리로 나눠 두면 꼭짓점 셰이더에서 휠 수 있다.
+  for (const [z, m, at] of [[-d / 2, -1, 0], [d / 2, 1, (rows.length - 1) * N]]) { let from = at; for (let k = 1; k < 8; k++) { const o = v.length / 6; for (const [x, y, c, s, thin] of ring) v.push((x + c * (r - b * thin)) * (1 - k / 8), (y + s * (r - b * thin)) * (1 - k / 8), z, 0, 0, m); for (let i = 0; i < N; i++) { const e = (i + 1) % N; idx.push(from + i, from + e, o + i, from + e, o + e, o + i); } from = o; }
+    const o = v.length / 6; v.push(0, 0, z, 0, 0, m); for (let i = 0; i < N; i++) idx.push(o, from + i, from + ((i + 1) % N)); }
   return { v, idx };
+}
+// 오른쪽 위 모서리를 옆으로 뽑은 꼬리. 윗변은 곧게 두고 끝을 둥글게 말아 오른변으로 돌아온다. 가늘어지는 만큼 모깎기도 줄인다(다섯째 값).
+function horn(x, y, r, long, n) {
+  const e = long * 0.26, cx = x + long - e, last = 1.05, end = [cx + e * Math.cos(last), y + e + e * Math.sin(last)], B = [x, y + r * 1.05], via = [x, y + r * 0.42], out = [], slim = 0.28, put = (px, py, c, s, thin) => out.push([px - c * r, py - s * r, c, s, thin]);
+  for (let i = 0; i < 4; i++) { const t = i / 4, from = x - r * 0.7; put(from + (cx - from) * t, y, 0, -1, 1 + (slim - 1) * t); }
+  for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + ((last + Math.PI / 2) * i) / 4; put(cx + e * Math.cos(a), y + e + e * Math.sin(a), Math.cos(a), Math.sin(a), slim); }
+  for (let i = 1; out.length < n; i++) { const t = i / (n - 9), [px, py] = [0, 1].map((k) => (1 - t) ** 2 * end[k] + 2 * t * (1 - t) * via[k] + t * t * B[k]), [dx, dy] = [0, 1].map((k) => (1 - t) * (via[k] - end[k]) + t * (B[k] - via[k])), l = Math.hypot(dx, dy); put(px, py, dy / l, -dx / l, slim + (1 - slim) * t); }
+  return out;
 }
 // 벽에서 바닥으로 휘어 내려오는 배경지
 function sweep(floor, back, front, curve) {
@@ -119,7 +141,7 @@ function faces(named = true) { // 조각 여덟 개의 앞면
   const s = 320, [c, g] = sheet(s * 4, s * 2); g.fillStyle = "#000"; g.fillRect(0, 0, c.width, c.height); g.fillStyle = "#fff"; g.textAlign = "center"; g.font = `700 ${s * 0.205}px ${FONT}`; g.letterSpacing = `${-s * 0.006}px`;
   ITEMS.forEach((it, i) => { const x = (i % 4) * s + s / 2, y = (i >> 2) * s; mark(g, it.id, x, y + s * (named ? 0.385 : 0.5), s * (named ? 0.43 : 0.6)); if (named) g.fillText(it.short ?? it.label, x, y + s * 0.835); }); return c;
 }
-function things() { const s = 512, [c, g] = sheet(s * 4, s * 2); g.fillStyle = "#000"; g.fillRect(0, 0, c.width, c.height); drawThings(g, s, FONT); return c; }
+const prints = (draw) => { const s = 512, [c, g] = sheet(s * 4, s * 2); g.fillStyle = "#000"; g.fillRect(0, 0, c.width, c.height); draw(g, s, FONT); return c; };
 function status(g, w, y, size, k) { // 시계, 전파, 배터리
   g.fillStyle = "#e9efec"; g.font = `600 ${size}px ${FONT}`; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText("11:47", w * 0.105, y); g.textBaseline = "alphabetic";
   const x = w * 0.895, h = size * 0.62; pad(g, x - h * 1.9, y - h / 2, h * 1.8, h, h * 0.28); for (let i = 0; i < 4; i++) pad(g, x - h * (4.1 - i * 0.48), y + h / 2 - h * (0.4 + i * 0.2), h * 0.32, h * (0.4 + i * 0.2), k);
@@ -131,16 +153,17 @@ function paperOn(g, x, y, w, h, r, [top, low, far, near]) {
   g.restore();
 }
 // 앱이 빠져나간 자리. 움푹 파인 구멍에 있던 것의 윤곽만 남는다.
-function hole(g, id, x, y, s) {
+function hole(g, id, x, y, s, named = true) {
   g.save(); g.beginPath(); g.roundRect(x, y, s, s, s * 0.27); g.clip(); g.fillStyle = "rgb(3 9 7 / 0.42)"; g.fillRect(x, y, s, s); g.shadowColor = "rgb(0 0 0 / 0.75)"; g.shadowBlur = s * 0.5; g.shadowOffsetY = s * 0.16; g.lineWidth = s * 0.1; g.strokeStyle = "#000"; g.beginPath(); g.roundRect(x - s * 0.07, y - s * 0.07, s * 1.14, s * 1.14, s * 0.32); g.stroke(); g.restore();
-  g.strokeStyle = "rgb(255 255 255 / 0.13)"; g.lineWidth = s * 0.012; g.beginPath(); g.roundRect(x, y, s, s, s * 0.27); g.stroke(); const it = ITEMS.find((i) => i.id === id); g.fillStyle = "rgb(255 255 255 / 0.3)"; mark(g, id, x + s / 2, y + s * 0.4, s * 0.38); g.font = `600 ${s * 0.18}px ${FONT}`; g.textAlign = "center"; g.letterSpacing = `${-s * 0.008}px`; g.fillText(it.short ?? it.label, x + s / 2, y + s * 0.82);
+  g.strokeStyle = "rgb(255 255 255 / 0.13)"; g.lineWidth = s * 0.012; g.beginPath(); g.roundRect(x, y, s, s, s * 0.27); g.stroke(); const it = ITEMS.find((i) => i.id === id); if (!named) return; g.fillStyle = "rgb(255 255 255 / 0.3)"; mark(g, id, x + s / 2, y + s * 0.4, s * 0.38); g.font = `600 ${s * 0.18}px ${FONT}`; g.textAlign = "center"; g.letterSpacing = `${-s * 0.008}px`; g.fillText(it.short ?? it.label, x + s / 2, y + s * 0.82);
 }
 function screen({ t, g: gap, b, head, w, h }, kind, paper) { // 막대형 휴대폰의 화면
   const k = 3, [c, g] = sheet(w * k, h * k); g.scale(k, k); g.fillStyle = "#030504"; g.fillRect(0, 0, w, h);
-  const e = t * 0.055; paperOn(g, e, e, w - e * 2, h - e * 2, t * (kind === "iphone" ? 0.36 : 0.27), paper);
+  const e = t * 0.055, round = t * (kind === "iphone" ? 0.36 : 0.27), bare = paper.length < 4; // 옛 폰은 거꾸로 들리므로 언덕과 이름을 그리지 않는다
+  if (bare) { const sky = g.createLinearGradient(0, 0, w * 0.6, h); paper.forEach((c, i) => sky.addColorStop(i / (paper.length - 1), c)); g.fillStyle = sky; pad(g, e, e, w - e * 2, h - e * 2, round); } else paperOn(g, e, e, w - e * 2, h - e * 2, round, paper);
   status(g, w, b * 0.7 + head * 0.55, t * 0.15, 0.5); g.fillStyle = "#020303";
   if (kind === "iphone") pad(g, w / 2 - t * 0.3, b * 0.7 + head * 0.55 - t * 0.085, t * 0.6, t * 0.17, t * 0.085); else { g.beginPath(); g.arc(w / 2, b * 0.7 + head * 0.55, t * 0.062, 0, 7); g.fill(); }
-  ITEMS.forEach((it, i) => hole(g, it.id, w / 2 + (i % 2 ? gap / 2 : -gap / 2 - t) + t * 0.03, b + head + gap + (i >> 1) * (t + gap) + t * 0.03, t * 0.94)); return c;
+  ITEMS.forEach((it, i) => hole(g, it.id, w / 2 + (i % 2 ? gap / 2 : -gap / 2 - t) + t * 0.03, b + head + gap + (i >> 1) * (t + gap) + t * 0.03, t * 0.94, !bare)); return c;
 }
 function lid({ t, b, now }, paper) { // 폴더폰 위쪽 화면
   const w = now.w, h = now.h / 2, k = 3, s = (w - b * 2) / 3.36, step = s * 1.09, [c, g] = sheet(w * k, h * k); g.scale(k, k); g.fillStyle = "#050706"; g.fillRect(0, 0, w, h);
@@ -156,7 +179,7 @@ function legends() { // 폴더폰 글쇠의 글자
 // 낮은 글 옆에 놓는 그림에, 밤은 첫 화면에 쓴다. pool은 불빛이 닿는 넓이, lamp는 켜진 화면의 밝기다.
 export const DAY = { wall: "#e2eae2", key: [1, 0.985, 0.95], amb: [1, 1, 1], pool: [1.5, 1.3], gloss: 0.3, lamp: 0 };
 export const NIGHT = { wall: "#6fa08c", key: [1.75, 1.6, 1.32], amb: [0.13, 0.2, 0.2], fill: 3, pool: [0.5, 0.8], gloss: 0.42, lamp: 0.45 };
-export const LOOK = { old: ["#3d5751", "#8a9c8c", "#4d6459", "#2a3e37"], now: ["#123c34", "#5fa088", "#2c6b58", "#0f3a30"], kept: "#ffffff", gone: "#ffc400", ink: "#14201b", shell: "#8f9a95", shellOld: "#a39a8b", key: "#262b29" };
+export const LOOK = { old: ["#3d5850", "#5d7d72", "#33493f"], now: ["#123c34", "#5fa088", "#2c6b58", "#0f3a30"], kept: "#ffffff", gone: "#ffbe0a", ink: "#14201b", shell: "#8f9a95", shellOld: "#a39a8b", key: "#262b29" };
 
 // 폰을 튼 각(라디안). lid와 pad는 폴더폰의 위쪽과 아래쪽이다.
 const OLD = { x: -0.1, y: 0.2 }, NOW = { y: -0.24, lid: -0.17, pad: 0.16 };
@@ -168,7 +191,7 @@ export class Studio {
     const make = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }, prog = gl.createProgram();
     gl.attachShader(prog, make(gl.VERTEX_SHADER, VERT)); gl.attachShader(prog, make(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { this.ok = false; this.why = gl.getProgramInfoLog(prog) || gl.getAttachedShaders(prog).map((s) => gl.getShaderInfoLog(s)).join("\n"); return; }
-    gl.useProgram(prog); gl.enable(gl.DEPTH_TEST); this.prog = prog; gl.uniform1i(gl.getUniformLocation(prog, "uArt"), 1);
+    gl.useProgram(prog); gl.enable(gl.DEPTH_TEST); this.prog = prog; gl.uniform1i(gl.getUniformLocation(prog, "uArt"), 1); gl.uniform1i(gl.getUniformLocation(prog, "uRelief"), 2);
   }
   u(name) { return (this.at[name] ??= this.gl.getUniformLocation(this.prog, name)); }
   put(name, { v, idx }, other) { // other는 꼭짓점 수가 같은 두 번째 모양이다
@@ -192,12 +215,13 @@ export class Studio {
     document.fonts?.load(`700 40px ${FONT}`, "카톡 대화").then(() => document.fonts.load(`600 40px ${FONT}`, "1ㄱ")).then(() => { this.draws(); this.again?.(); });
   }
   // 조각은 저마다 두 모양을 갖는다: 폰 안에서는 앱 단추, 밖에서는 물건
-  shapes(t, k, r, b) { const icon = slab(t * k, t * k, this.deep, t * r, t * b, 14, 8); for (const { id } of ITEMS) { const o = THING[id]; this.put(id, icon, slab(o.w * t, o.h * t, o.d * t, o.r * t, o.b * t, 14, 8)); } const o = THING.talk; this.put("tail", slab(t * 0.5, t * 0.5, o.d * t * 0.94, t * 0.05, t * 0.09, 14, 8)); }
+  shapes(t, k, r, b) { const icon = slab(t * k, t * k, this.deep, t * r, t * b, 14, 8); for (const { id } of ITEMS) { const o = THING[id]; this.put(id, icon, slab(o.w * t, o.h * t, o.d * t, o.r * t, o.b * t, 14, 8, (o.tail ?? 0) * t)); } }
   draws() {
-    this.paint("things", things());
+    this.printed();
     const { p, from, phone } = this, [c, g] = sheet(4, 4); g.fillStyle = "#141816"; g.fillRect(0, 0, 4, 4); this.paint("plate", c); this.paint("faces", faces()); this.paint("old", screen({ ...p.old, ...p.old.full, t: p.u }, from.id, LOOK.old));
     if (p.now.flip) { this.paint("now", lid(p, LOOK.now)); this.paint("keys", legends()); } else this.paint("now", screen({ ...p, ...p.now }, phone.kind, LOOK.now));
   }
+  printed() { this.paint("things", prints(drawThings)); this.paint("relief", prints(drawRelief)); }
   fit({ W, H }) { const { canvas } = this, k = Math.min(devicePixelRatio || 1, 2) * this.sharp, w = Math.round(W * k), h = Math.round(H * k); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } this.gl.viewport(0, 0, w, h); }
 
   // 두 폰은 조금 뒤로 물리고 살짝 틀어 두께가 보이게 세운다. 폴더폰은 펼친 각을 위아래에 따로 준다.
@@ -209,8 +233,8 @@ export class Studio {
   place(b) {
     const { p: { old, now, t }, deep } = this, { hold = 0, seat = 0, lift = 0, air = 0, k = 1 } = b, thick = 1 - 0.6 * seat, at = [b.x, b.y, 0], rel = (m, c, z) => [0, 1, 2].map((i) => m[i] * (b.x - c.x) + m[4 + i] * (b.y - c.y) + m[8 + i] * z + m[12 + i]);
     const o = rel(this.oldAt, old, 0), n = rel(this.nowAt, now, (deep / 2) * (thick * k - 1)), pos = at.map((v, i) => v + hold * (o[i] - v) + seat * (n[i] - v)); pos[2] += (lift * 0.2 + air * 0.55) * t;
-    const free = (1 - hold) * (1 - seat), j = ITEMS.findIndex((x) => x.id === b.item.id);
-    return chain(move(...pos), ry(OLD.y * hold + NOW.y * seat + free * [0.3, -0.12, 0.2, 0.16, 0.3, 0.26, -0.12, 0.34][j]), rx(OLD.x * hold + (now.flip ? NOW.lid : 0) * seat + free * [-0.1, -0.16, -0.1, -0.06, -0.2, -0.12, -0.16, -0.14][j]), rz(b.a), grow(k + (1 - k) * (b.form ?? 0)));
+    const free = (1 - hold) * (1 - seat), q = b.form ?? 0, over = Math.PI * (q < 0.5 ? q : q - 1), j = ITEMS.findIndex((x) => x.id === b.item.id);
+    return chain(move(...pos), ry(OLD.y * hold + NOW.y * seat + free * [0.3, -0.12, 0.2, 0.16, 0.3, 0.26, -0.12, 0.34][j]), rx(OLD.x * hold + (now.flip ? NOW.lid : 0) * seat + free * ([-0.1, -0.16, -0.1, -0.06, -0.2, -0.12, -0.16, -0.14][j] + (b.tip?.[0] ?? 0))), ry(free * (b.tip?.[1] ?? 0)), rz(b.a), ry(over), grow(k + (1 - k) * (b.form ?? 0)));
   }
   // 카메라, 조명, 그림자를 드리우는 상자(놓인 행렬과 반쪽 크기)를 정하고 화면을 비운다.
   begin({ eye, view, unit, floor, pool, slab: [near, far], boxes, clear = 0, mood = DAY }) {
@@ -227,11 +251,11 @@ export class Studio {
   }
   draw({ tiles, angle, low = 0 }) {
     const { p, body, deep, view, front } = this, { t, old, now, W, H } = p, wide = Math.max(W, H), T = tiles.length, at = tiles.map((b) => this.place(b)), { gl } = this, mood = this.mood ?? NIGHT, shell = this.shell(angle, low), half = now.flip ? now.h / 4 : now.h / 2;
-    const boxes = [...tiles.map((b, i) => { const s = (b.k ?? 1) * t * 0.485, o = THING[b.item.id], q = b.form ?? 0, mix = (x, y) => x + (y * t * 0.5 - x) * q; return [at[i], mix(s, o.w), mix(s, o.h), mix((deep / 2) * (1 - 0.6 * (b.seat ?? 0)) * (b.k ?? 1), o.d)]; }), [shell, old.full.w / 2, old.full.h / 2, body / 2], ...front.map((m) => [m, now.w / 2, half, body / 2])];
+    const boxes = [...tiles.map((b, i) => { const s = (b.k ?? 1) * t * 0.485, o = THING[b.item.id], q = b.form ?? 0, mix = (x, y) => x + (y * t * 0.5 - x) * q; return [at[i], mix(s, o.w), mix(s, o.h), mix((deep / 2) * (1 - 0.6 * (b.seat ?? 0)) * (b.k ?? 1), Math.max(o.d, 0.07))]; }), [shell, old.full.w / 2, old.full.h / 2, body / 2], ...front.map((m) => [m, now.w / 2, half, body / 2])];
     this.begin({ eye: [W * (p.pool ?? 0.42) + this.look.x * t * 1.6, H * 0.36 + this.look.y * t, wide * 1.6], view, unit: t, floor: p.floor ?? H, pool: [W * (p.pool ?? (W > H ? 0.56 : 0.5)), view.y + p.H * (W > H ? 0.46 : 0.6), wide * mood.pool[0], H * mood.pool[1]], slab: [-t * 1.9, t * 0.95], boxes, mood });
     this.set("uLamp", now.x, now.y - (now.flip ? now.h / 4 : 0), t * 0.9, mood.lamp);
     const all = () => { this.show("old", shell, { kind: 2, self: T, rgb: lin(LOOK.shellOld), tex: "old", size: [old.full.w, old.full.h], dim: 1.15 - 0.45 * low }); for (const [y, h] of [[-0.2, 1], [-0.31, 1.5]]) this.show("btn", chain(shell, move(old.full.w / 2, old.full.h * y, 0)), { kind: 2, self: T, rgb: lin(LOOK.shellOld), tex: "plate" });
-      if (now.flip) this.flip(T); else this.show("now", front[0], { kind: 2, self: T + 1, rgb: lin(LOOK.shell), tex: "now", size: [now.w, now.h] });
+      if (now.flip) this.flip(T); else this.show("now", front[0], { kind: 2, self: T + 1, rgb: lin(LOOK.shell), tex: "now", size: [now.w, now.h], glow: 1 });
       tiles.forEach((b, i) => this.tile(at[i], b, i, t)); };
     // 바닥이 화면 밖에 있으면(두 화면 맞대기의 위 화면) 비칠 것도 없다.
     if (p.floor) { this.show("wall", grow(1), { kind: 0 }); all(); return; }
@@ -242,13 +266,14 @@ export class Studio {
   // 하양에서 노랑으로 바뀌는 동안 살구색을 거치지 않게 눈에 보이는 밝기로 섞는다.
   tile(model, { item, seat = 0, lift = 0, tone = 0, l = 0, form = 0 }, self, t) {
     const { gl } = this, j = ITEMS.findIndex((x) => x.id === item.id), o = THING[item.id], kept = lin(LOOK.kept), gone = lin(LOOK.gone);
-    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tex.things); gl.activeTexture(gl.TEXTURE0);
-    const look = { kind: 1, self, size: [t, t], big: [o.w * t, o.h * t], form, cell2: [j % 4, j >> 2, 1 / 4, 1 / 2], rgb: kept.map((w, c) => { const from = w ** (1 / 2.2), to = gone[c] ** (1 / 2.2); return (from + (to - from) * tone) ** 2.2; }), cell: [j % 4, j >> 2, 1 / 4, 1 / 2], turn: l, thick: 1 - 0.6 * seat, glow: lift * 0.06 }; this.show(item.id, model, look);
-    if (o.tail && form > 0.02) this.show("tail", chain(model, move((o.w / 2 - 0.2) * t * form, (-o.h / 2 + 0.31) * t * form, 0), rz(1.12), grow(form)), { ...look, form: 0, cell: [9, 9, 0, 0] }); // 말풍선 꼬리
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tex.things); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.tex.relief); gl.activeTexture(gl.TEXTURE0);
+    const [, , , curl] = o.mat, way = 0.7 + j * 1.3; this.set("uMat", ...o.mat); this.set("uBend", Math.cos(way), Math.sin(way), curl / t);
+    const look = { kind: 1, self, size: [t, t], big: [o.w * t, o.h * t], form: Math.max(0, Math.min(1, (form - 0.36) / 0.28)), cell2: [j % 4, j >> 2, 1 / 4, 1 / 2], rgb: kept.map((w, c) => { const from = w ** (1 / 2.2), to = gone[c] ** (1 / 2.2); return (from + (to - from) * tone) ** 2.2; }), cell: [j % 4, j >> 2, 1 / 4, 1 / 2], turn: l, thick: 1 - 0.6 * seat, glow: lift * 0.06 }; this.show(item.id, model, look);
+    this.set("uBend", 0, 0, 0);
   }
   // 휴대폰 화면 위로 떨어지는 조각과 그 그림자만 그린다. 바탕은 투명해서 뒤의 글과 빈자리가 보인다(below.js).
   tray(t, W, H) {
-    Object.assign(this, { deep: t * 0.36, tray3: { t, W, H } }); this.shapes(t, 0.97, 0.29, 0.12); this.put("wall", sweep(H * 3, t * 0.2, t, t)); const paint = () => { this.paint("faces", faces()); this.paint("things", things()); this.again?.(); }; paint();
+    Object.assign(this, { deep: t * 0.36, tray3: { t, W, H } }); this.shapes(t, 0.97, 0.29, 0.12); this.put("wall", sweep(H * 3, t * 0.2, t, t)); const paint = () => { this.paint("faces", faces()); this.printed(); this.again?.(); }; paint();
     document.fonts?.load(`700 40px ${FONT}`, "카톡 대화").then(paint);
   }
   drop(tiles) {
@@ -258,19 +283,19 @@ export class Studio {
   }
   // 조각 하나를 비스듬히 본 모습. 글 옆에 놓는 그림(scripts/build-pictures.mjs)을 같은 재질과 빛으로 찍을 때 쓴다.
   portrait(i, tone, size) {
-    const id = ITEMS[i].id, o = THING[id], t = size * Math.min(0.8 / o.w, 0.68 / o.h); this.deep = t * 0.42; this.shapes(t, 1, 0.28, 0.08); this.paint("faces", faces(false)); this.paint("things", things());
+    const id = ITEMS[i].id, o = THING[id], t = size * Math.min(0.8 / o.w, 0.68 / o.h); this.deep = t * 0.42; this.shapes(t, 1, 0.28, 0.08); this.paint("faces", faces(false)); this.printed();
     this.begin({ eye: [size / 2, size / 2, size * 5], view: { x: 0, y: 0, W: size, H: size }, unit: t, floor: 1e5, pool: [0, 0, 1e4, 1e4], slab: [-1, 1], boxes: [] });
     this.tile(chain(move(size * 0.5, size * 0.47, 0), rx(-0.24), ry(-0.4)), { item: ITEMS[i], tone, form: 1 }, -1, t);
   }
   // 바닥에 쌓인 조각 더미. 바탕은 투명하고 그림자만 남는다. 하위 쪽 머리에 놓는 그림을 찍을 때 쓴다.
   pile(tiles, t, W, H, floor) {
-    this.deep = t * 0.36; this.shapes(t, 0.97, 0.29, 0.12); this.paint("things", things()); this.put("wall", sweep(floor, t * 3.4, t * 9, t * 2.6)); this.paint("faces", faces());
+    this.deep = t * 0.36; this.shapes(t, 0.97, 0.29, 0.12); this.printed(); this.put("wall", sweep(floor, t * 3.4, t * 9, t * 2.6)); this.paint("faces", faces());
     const at = tiles.map((b) => chain(move(b.x, b.y, 0), ry(0.24), rx(-0.12), rz(b.a))); this.begin({ eye: [W * 0.2, floor - t * 2.6, W * 2], view: { x: 0, y: 0, W, H }, unit: t, floor, pool: [0, 0, 1e4, 1e4], slab: [-t, t], boxes: at.map((m, i) => { const o = THING[tiles[i].item.id]; return [m, (o.w * t) / 2, (o.h * t) / 2, (o.d * t) / 2]; }), clear: 1, mood: { ...NIGHT, pool: [100, 100] } });
     tiles.forEach((b, i) => this.tile(at[i], b, i, t)); this.show("wall", grow(1), { kind: 0 });
   }
   flip(T) {
     const { p: { now, t }, key: { w, h }, body, front: [up, low] } = this, half = now.h / 2, rgb = lin(LOOK.shell), size = [now.w, half];
-    this.show("half", up, { kind: 2, self: T + 1, rgb, tex: "now", size }); this.show("half", low, { kind: 2, self: T + 2, rgb, tex: "plate", size });
+    this.show("half", up, { kind: 2, self: T + 1, rgb, tex: "now", size, glow: 1 }); this.show("half", low, { kind: 2, self: T + 2, rgb, tex: "plate", size });
     this.show("hinge", chain(this.nowAt, move(0, 0, this.glass - body * 0.08)), { kind: 2, self: T + 1, rgb, tex: "plate", size });
     KEYS.forEach(([a], i) => { if (i === 4) return; const c = i % 3, r = (i / 3) | 0, big = i === 1, x = (c - 1) * w, y = -half / 2 + t * 0.2 + (r + (big ? 1 : 0.5)) * h; this.show(big ? "round" : "key", chain(low, move(x, y, body / 2 + t * 0.03)), { kind: 3, self: T + 2, rgb: lin(a === "통화" ? "#1f6b4c" : a === "종료" ? "#8c3a32" : LOOK.key), tex: "keys", size: big ? [w * 0.94, h * 1.78] : [w * 0.9, h * 0.82], cell: [c, r, 1 / 3, 1 / 6] }); });
   }

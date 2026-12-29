@@ -22,13 +22,16 @@ export const LAST = cross(7);
 export const angle = (T) => Math.PI * (T < 6 ? ease(clamp(T / TURN)) : 1 - ease(clamp((T - 6) / 0.8)));
 export const jolt = (T) => { let n = 0; for (let i = 0; i < 8; i++) n += Math.exp(-(((T - release(i)) / 0.06) ** 2)); return n * 0.13; };
 
+// 떨어지는 동안 앞뒤로 조금 까딱인다. 코팅한 면에 조명이 스쳐 지나간다.
+export const tip = (i, T) => [0.2 * Math.sin((T - release(i)) * 5.2 + i), 0.24 * Math.sin((T - release(i)) * 4.3 + i * 2.1)];
+
 // 위 화면. 옛 폰 가운데가 원점이고 아래가 +y다. off면 화면 아래로 나갔다는 뜻이다.
 export function above(i, T, kept) {
   const a = angle(T), c = Math.cos(a), s = Math.sin(a), h = home(i), out = T - release(i);
   if (out < 0 || T > 6) return { x: c * h.x - s * h.y, y: s * h.x + c * h.y + (T > 6 ? 0 : jolt(T)), a, k: T > 6 ? ease(clamp((T - 6.7 - i * 0.05) / 0.35)) : 1, hold: 1, form: 0, off: false };
   const u = clamp(out / fall(i)), way = i % 2 ? 2 * Math.PI : 0;
   const y = -h.y + (G * out * out) / 2;
-  return { x: -h.x + SWAY[i] * out, y, a: Math.PI + (way + TILT[i] - Math.PI) * ease(u), k: 1, hold: 0, form: kept ? 0 : clamp(out / 0.25), tone: kept ? 0 : clamp(out / 0.25), off: y > DROP + 1.6 };
+  return { x: -h.x + SWAY[i] * out, y, a: Math.PI + (way + TILT[i] - Math.PI) * ease(clamp(u / 0.46)), k: 1, hold: 0, air: ease(clamp(out / 0.32)), tip: tip(i, T), form: kept ? 0 : clamp(out / 0.3), tone: kept || out < 0.15 ? 0 : 1, off: y > DROP + 1.6 };
 }
 
 // 아래 휴대폰. 왼쪽 위가 원점이고 단위는 조각 한 변이다. 따라오는 것은 제자리(to)에 떨어져 한두 번 튀고, 아닌 것은 화면 끝에 부딪혀 튕겨 나간다.
