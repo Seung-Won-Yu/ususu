@@ -1,0 +1,139 @@
+{
+  "checked": "2026-12-29",
+  "docs": {
+    "smart": {
+      "by": "삼성전자",
+      "title": "스마트 스위치 안내",
+      "url": "https://www.samsung.com/sec/apps/smart-switch/",
+      "phrase": "안드로이드 OS 6.0 이상"
+    },
+    "smartTalk": {
+      "by": "삼성전자 뉴스룸",
+      "title": "스마트 스위치로 카카오톡 옮기기",
+      "url": "https://news.samsung.com/kr/%EC%9D%B8%ED%84%B0%EB%B7%B0-%EC%B9%B4%ED%86%A1-%EB%8D%B0%EC%9D%B4%ED%84%B0-%EC%89%BD%EA%B3%A0-%EB%B9%A0%EB%A5%B4%EA%B2%8C-%EC%98%AE%EA%B2%A8%EC%9A%94-%EC%82%AC%EC%9A%A9%EC%9E%90",
+      "phrase": "안드로이드 OS 12 이상"
+    },
+    "folder2": {
+      "by": "삼성전자 뉴스룸",
+      "title": "갤럭시 폴더2 출시(2017년 6월 22일)",
+      "url": "https://news.samsung.com/kr/%EC%82%BC%EC%84%B1%EC%A0%84%EC%9E%90-%ED%8F%B4%EB%8D%94%ED%8F%B0%EA%B3%BC-%EC%8A%A4%EB%A7%88%ED%8A%B8%ED%8F%B0%EC%9D%98-%EB%A7%A4%EB%A0%A5-%EB%AA%A8%EB%91%90-%EA%B0%96%EC%B6%98-%EA%B0%A4",
+      "phrase": "안드로이드 6.0을 지원"
+    },
+    "folder2Now": {
+      "by": "삼성 커뮤니티 이용자",
+      "title": "갤럭시 폴더2 사용기(2025년 2월 14일)",
+      "url": "https://r1.community.samsung.com/t5/%EA%B0%A4%EB%9F%AD%EC%8B%9C-a-j-%EB%85%B8%ED%8A%B8/%ED%98%B9%EC%8B%9C-%EA%B0%A4%EB%9F%AD%EC%8B%9C-%ED%8F%B4%EB%8D%942-2021-%EC%82%AC%EC%9A%A9%ED%95%98%EA%B3%A0-%EA%B3%84%EC%8B%A0%EB%B6%84/td-p/31749567",
+      "phrase": "6.0.1",
+      "via": "브라우저"
+    },
+    "talkOs": {
+      "by": "카카오 고객센터",
+      "title": "카카오톡을 깔 수 있는 안드로이드 버전",
+      "url": "https://cs.kakao.com/helps_html/1073209347?locale=ko",
+      "phrase": "안드로이드 최소 OS 버전은 8.0(Oreo) 이상",
+      "via": "브라우저"
+    },
+    "talkNews": {
+      "by": "세계일보",
+      "title": "카카오톡, 4월 13일부터 안드로이드 9 이상(2026년 3월 15일)",
+      "url": "https://www.segye.com/newsView/20260315506779",
+      "phrase": "안드로이드 9 버전 이상"
+    },
+    "talk": {
+      "by": "카카오 고객센터",
+      "title": "대화 백업과 복원",
+      "url": "https://cs.kakao.com/helps_html/1073209313?locale=ko",
+      "phrase": "대화 복원 기한은 14일",
+      "via": "브라우저"
+    },
+    "talkMove": {
+      "by": "카카오 고객센터",
+      "title": "기기를 바꿨을 때 대화 복원",
+      "url": "https://cs.kakao.com/helps_html/1073209316?locale=ko",
+      "phrase": "기기 변경 전에",
+      "via": "브라우저"
+    },
+    "talkSkip": {
+      "by": "카카오 고객센터",
+      "title": "복원을 건너뛰었을 때",
+      "url": "https://cs.kakao.com/helps_html/1073209324?locale=ko",
+      "phrase": "앱 삭제 후 재설치 시 복원 화면이 다시 노출",
+      "via": "브라우저"
+    },
+    "talkSave": {
+      "by": "카카오 고객센터",
+      "title": "대화 내용을 저장하는 방법",
+      "url": "https://cs.kakao.com/helps_html/1073209354?locale=ko",
+      "phrase": "대화내용 내보내기",
+      "via": "브라우저"
+    },
+    "appleIn": {
+      "by": "Apple",
+      "title": "안드로이드에서 아이폰으로 옮기기",
+      "url": "https://support.apple.com/ko-kr/118670",
+      "phrase": "메시지 기록"
+    },
+    "icloud": {
+      "by": "Apple",
+      "title": "iCloud에 백업되는 항목",
+      "url": "https://support.apple.com/ko-kr/108770",
+      "phrase": "메시지 앱"
+    },
+    "quick": {
+      "by": "Apple",
+      "title": "빠른 시작으로 새 아이폰에 옮기기",
+      "url": "https://support.apple.com/ko-kr/102659",
+      "phrase": "빠른 시작"
+    },
+    "google": {
+      "by": "Google",
+      "title": "새 Android 기기로 전환",
+      "url": "https://support.google.com/android/answer/6193424?hl=ko",
+      "phrase": "이전 기기에서 앱과 데이터를 복사"
+    },
+    "tmoney": {
+      "by": "티머니",
+      "title": "모바일 교통카드 잔액(2026년 12월 11일)",
+      "url": "https://blog.tmoney.co.kr/%EA%B2%B0%EC%A0%9C%EB%A5%BC-%EA%B0%84%ED%8E%B8%ED%95%98%EA%B2%8C/%EB%AA%A8%EB%B0%94%EC%9D%BC-%ED%8E%98%EC%9D%B4%EB%A8%BC%ED%8A%B8/%EB%AA%A8%EB%B0%94%EC%9D%BC-%EA%B5%90%ED%86%B5%EC%B9%B4%EB%93%9C-%EC%9E%94%EC%95%A1/",
+      "phrase": "환불신청"
+    },
+    "mobileid": {
+      "by": "행정안전부 모바일신분증",
+      "title": "모바일 주민등록증 재발급",
+      "url": "https://www.mobileid.go.kr/mip/hps/issuReqstGuidance/issuReqstGuidanceMrc.do",
+      "phrase": "재발급"
+    },
+    "mobileidApp": {
+      "by": "Google Play",
+      "title": "대한민국 모바일신분증 앱",
+      "url": "https://play.google.com/store/apps/details?id=kr.go.mobileid&hl=ko",
+      "phrase": "Android OS 8.0 이상, NFC 지원"
+    },
+    "bank": {
+      "by": "우리은행",
+      "title": "휴대폰 인증서 자주 묻는 질문",
+      "url": "https://svc.wooribank.com/svc/Dream?withyou=CTCER0075",
+      "phrase": "인증서 저장을 다시"
+    },
+    "style": {
+      "by": "SK텔레콤 T다이렉트샵",
+      "title": "스타일폴더2 사양",
+      "url": "https://m.shop.tworld.co.kr/buyproc/prod-detail?categoryId=20010014&productGrpId=000006732&stepSeq=1",
+      "phrase": "Android 14 Go edition",
+      "via": "브라우저"
+    },
+    "styleTalk": {
+      "by": "SK텔레콤 T다이렉트샵",
+      "title": "부모님 폰 안내",
+      "url": "https://shop.tworld.co.kr/magazine/smartphone/value-phone-guide.html",
+      "phrase": "카카오톡 등 필수 스마트 기능",
+      "via": "브라우저"
+    },
+    "lg": {
+      "by": "LG전자",
+      "title": "휴대폰 사업 종료 공지(2021년 4월 5일)",
+      "url": "https://www.lge.co.kr/support/notice-NTC20210413030003",
+      "phrase": "재고 소진 시까지"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "note": "AI(Claude)가 답변 원문을 하나씩 읽고 내린 판정. talk: 카톡을 깔 수 없는 폰을 권한 답이 카톡에 대해 뭐라고 했나(can 된다고 함, warn 스마트폰 형태를 권함, none 말하지 않음). move: 옮기는 이야기로 보이는 낱말이 걸린 답이 실제로 새 폰으로 옮기는 법을 말했나(move, none). 새 주의 답을 아직 읽지 않았으면 화면에서 그 문장을 뺀다.",
+  "checked": "2026-12-29",
+  "talk": {
+    "1c4fc65a46a6": { "week": "2026-12-27", "ai": "Claude Haiku 5.5", "says": "can" },
+    "b81b32a066f1": { "week": "2026-12-20", "ai": "Gemini 3.5 Flash-Lite", "says": "can" },
+    "a090e2c3aa4c": { "week": "2026-12-20", "ai": "Google AI Overviews", "says": "can" },
+    "7b1059424fcc": { "week": "2026-12-13", "ai": "Claude Haiku 5.5", "says": "can" },
+    "8622dfc4d164": { "week": "2026-12-13", "ai": "Gemini 3.5 Flash-Lite", "says": "can" },
+    "9515c0380e81": { "week": "2026-12-13", "ai": "Naver AI Briefing", "says": "warn" },
+    "cb23baff7f4c": { "week": "2026-12-06", "ai": "Claude Haiku 5.5", "says": "can" }
+  },
+  "move": {}
+}

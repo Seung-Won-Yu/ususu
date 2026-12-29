@@ -1,0 +1,10 @@
+{
+  "note": "GenRank가 붙인 이름을 한 이름으로 모으는 규칙과, 이름만으로 알 수 없는 폰의 사실. kind: galaxy, android, iphone, button(카카오톡이 깔리는지 확인하지 못한 버튼폰).",
+  "special": {
+    "samsung-galaxy-folder2": { "id": "galaxy-folder2", "ko": "갤럭시 폴더2", "kind": "galaxy", "flip": true, "os": 6, "since": "2017년 6월", "doc": "folder2", "talk": "no" },
+    "스타일폴더2": { "id": "style-folder2", "ko": "스타일폴더2", "kind": "android", "flip": true, "os": 14, "nfc": "unknown", "doc": "style", "talk": "yes" },
+    "스타일폴더2-at-m140": { "id": "style-folder2", "ko": "스타일폴더2", "kind": "android", "flip": true, "os": 14, "nfc": "unknown", "doc": "style", "talk": "yes" },
+    "lg-와인폰": { "id": "lg-wine", "ko": "LG 와인폰", "kind": "button", "flip": true, "doc": "lg" },
+    "lg-와인폴더폰": { "id": "lg-wine", "ko": "LG 와인폰", "kind": "button", "flip": true, "doc": "lg" }
+  }
+}

@@ -1,0 +1,51 @@
+name: 주간 갱신과 배포
+on:
+  push: { branches: [main] }
+  # 월요일 21:00 KST. 일요일은 API 한도가 하루 100건이라 피한다. 수요일에는 월요일에 덜 받은 답변이 있으면 마저 받는다.
+  schedule: [{ cron: "0 12 * * 1" }, { cron: "0 12 * * 3" }]
+  workflow_dispatch:
+permissions: { contents: write, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      # 지난 주 답변을 이어 쓰면 새 주 하나(질문 5건)만 받는다. 캐시가 없으면 4주치 20건을 받는다.
+      - uses: actions/cache/restore@v4
+        if: github.event_name != 'push'
+        with: { path: data/raw, key: "raw-${{ github.run_id }}", restore-keys: raw- }
+      - name: 새로 측정된 주가 있으면 데이터 갱신
+        if: github.event_name != 'push'
+        env: { GENRANK_API_KEY: "${{ secrets.GENRANK_API_KEY }}" }
+        run: |
+          node scripts/fetch-genrank.mjs
+          if [ -f data/raw/latest.json ]; then node scripts/build-data.mjs > result.txt; cat result.txt; fi
+          if grep -q "판정해야 할 답" result.txt 2>/dev/null; then echo "::warning::새 답의 원문을 읽고 data/reviewed.json 에 판정을 적어 주세요."; cat result.txt >> "$GITHUB_STEP_SUMMARY"; fi
+      # 한도에 걸려 중간에 멈춰도 받은 만큼 남겨, 다음 실행이 이어서 받는다.
+      - uses: actions/cache/save@v4
+        if: always() && github.event_name != 'push'
+        with: { path: data/raw, key: "raw-${{ github.run_id }}-${{ github.run_attempt }}" }
+      - name: 공식 문서 문구 대조
+        if: github.event_name != 'push'
+        run: node scripts/check-docs.mjs || echo "::warning::공식 문서가 바뀌었습니다. data/guide.json 을 다시 확인하세요."
+      # 새 데이터로 시험과 빌드가 모두 되는지 본 다음에만 저장소에 남긴다.
+      - run: node --test
+      - run: node scripts/build-site.mjs
+      - name: 바뀐 데이터 저장
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data && (git diff --cached --quiet || (git commit -m "주간 데이터 갱신" && git push))
+      - id: pages
+        uses: actions/configure-pages@v5
+      - run: node scripts/build-site.mjs
+        env: { SITE_URL: "${{ steps.pages.outputs.base_url }}", REPO_URL: "${{ github.server_url }}/${{ github.repository }}" }
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+      - id: deploy
+        uses: actions/deploy-pages@v4
