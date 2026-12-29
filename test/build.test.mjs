@@ -26,7 +26,8 @@ test("모든 쪽이 제목·설명을 따로 갖고, 안쪽 링크가 끊기지 
 });
 test("브랜드, 주, 질문, 폰마다 주소가 있고 쪽마다 제 공유 그림을 단다", async () => {
   const s = await stage({}); await cp(join(ROOT, "og"), join(s.dir, "og"), { recursive: true }); await s.go("build-site.mjs"); const d = await s.data(), map = await s.page("sitemap.xml"), has = (p) => assert.ok(map.includes(`<loc>https://x.test/ususu/${p}</loc>`), p);
-  for (const b of d.brands) has(`brands/${b.id}/`); for (const w of d.weekly) has(`weeks/${w.week}/`); for (const q of d.questions) has(`questions/${q.slug}/`); has("phones/"); has("folder-phones/");
+  for (const b of d.brands) has(`brands/${b.id}/`); for (const w of d.weekly) has(`weeks/${w.week}/`); for (const q of d.questions) has(`questions/${q.slug}/`); has("phones/"); has("folder-phones/"); has("pour/"); has("catch/");
+  for (const p of ["", "phones/", "brands/", "questions/", "weeks/", "folder-phones/", "pour/", ...d.phones.filter((x) => x.page).map((x) => `phones/${x.id}/`), ...d.brands.map((b) => `brands/${b.id}/`), ...d.questions.map((q) => `questions/${q.slug}/`), ...d.weekly.map((w) => `weeks/${w.week}/`)]) assert.match(await s.page(`${p}index.html`), /genrank\.com\/ko-kr\/[qec]\/[a-z0-9]/, `${p}에 GenRank.com의 구체적인 쪽으로 가는 링크가 있다`);
   for (const [, u] of map.matchAll(/<loc>https:\/\/x\.test\/ususu\/([^<]*)/g)) { const img = (await s.page(`${u}index.html`)).match(/property="og:image" content="https:\/\/x\.test\/ususu\/([^"]+)"/)?.[1]; assert.ok(img && existsSync(join(s.dir, "dist", img)), `${u} → ${img}`); }
   const m = JSON.parse(await s.page("manifest.webmanifest")); for (const i of m.icons) assert.ok(existsSync(join(s.dir, "dist", i.src)), i.src); await s.done();
 });

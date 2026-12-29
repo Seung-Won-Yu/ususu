@@ -68,7 +68,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
   // 화면에 따옴표로 옮긴 말이 그 답의 원문에 글자 그대로 있는지 대조한다. 다르면 숫자를 만들지 않고 멈춘다.
   for (const r of rows) for (const v of [reviewed.talk[r.key], reviewed.care[r.key]]) if (v?.quote && !r.body.includes(v.quote)) { console.error(`${r.week} ${r.ai} 답에 “${v.quote}”라는 말이 없습니다. data/reviewed.json 을 고쳐 주세요.`); process.exit(1); }
   // 새 폰으로 안 따라오는 것을 AI가 말하기는 했는지 질문마다 센다. 낱말이 있는지만 본다. pay와 bankapp은 헷갈릴 만한 이웃 낱말이다.
-  const SAID = { talk: /카카오 ?톡|카톡|kakao ?talk/i, transit: /교통 ?카드|티머니|캐시비|t-?money/i, idcard: /신분증|면허증/, bank: /인증서/, pay: /삼성 ?페이|삼성 ?월렛|애플 ?페이/i, bankapp: /은행|뱅킹|금융 ?앱/ };
+  const SAID = { talk: /카카오 ?톡|카톡|kakao ?talk/i, transit: /교통 ?카드|티머니|캐시비|t-?money/i, idcard: /신분증|면허증/, bank: /인증서/, pay: /삼성 ?페이|삼성 ?월렛|samsung ?(?:pay|wallet)/i, bankapp: /은행|뱅킹|금융 ?앱/ };
   const saidIn = (own) => Object.fromEntries(Object.entries(SAID).map(([k, re]) => [k, own.filter((r) => re.test(r.body)).length]));
   // 답이 든 출처 가운데 옮기는 법을 안내하는 기관의 쪽이 몇 건인지
   const GUIDES = /^https?:\/\/([\w-]+\.)*(cs\.kakao\.com|tmoney\.co\.kr|mobileid\.go\.kr|support\.apple\.com|support\.google\.com)(\/|$)/i, links = rows.flatMap((r) => r.citations.map((c) => c.url ?? ""));

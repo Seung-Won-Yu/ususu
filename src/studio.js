@@ -61,7 +61,7 @@ void main() {
     float s = shadow(vP), a = open(vP, n), lit = .49 * mix(.25, 1., a) + .51 * s; c = uWall * (uAmb * .5 * mix(.25, 1., a) + uKey * .52 * s * spot);
     vec3 to = vec3(uLamp.xy, uLamp.z) - vP; float far = length(to); c += uWall * vec3(.5, .85, .72) * uLamp.w * max(0., dot(n, to / far) * .6 + .2) / (1. + far * far / (uUnit * uUnit * 3.)) * a; // 켜진 화면이 바닥에 흘리는 빛
     float flat_ = step(.99, -n.y) * smoothstep(-uUnit * .8, uUnit * .7, vP.z) * (1. - smoothstep(uUnit * .8, uUnit * 2.3, vP.z)); alpha = 1. - uGloss * flat_ * (.25 + .75 * pow(1. - max(dot(n, v), 0.), 2.));
-    if (uClear > 0.) { color = vec4(uInk * .25 * (1. - lit), 1. - lit); return; } // 투명한 그림에는 그림자만 남긴다
+    if (uClear > 0.) { color = vec4(uInk * .25 * (1. - lit), (1. - lit) * uClear); return; } // 투명한 그림에는 그림자만 남긴다
   } else {
     float ndl = max(dot(n, uLight), 0.), up = -n.y * .5 + .5, a = open(vP + n * 1.5, n), s = (ndl > 0. ? shadow(vP + n * 2.) : 0.) * mix(.25, 1., spot);
     a *= mix(.55, 1., smoothstep(0., uUnit * .5, uFloor - vP.y + max(0., n.z) * uUnit * .1));
@@ -188,7 +188,7 @@ export class Studio {
     this.shapes(t, 0.97, 0.29, 0.12); this.put("old", slab(old.full.w, old.full.h, this.body, p.u * (from.id === "iphone" ? 0.42 : 0.33), t * 0.06, 16)); this.put("btn", slab(t * 0.09, t * 0.52, t * 0.09, t * 0.03, t * 0.02, 4, 3));
     if (now.flip) { this.put("half", slab(now.w, now.h / 2 - 2, this.body, t * 0.2, t * 0.06)); const w = (now.w - t * 0.3) / 3, h = (now.h / 2 - t * 0.34) / 6; this.key = { w, h }; this.put("key", slab(w * 0.9, h * 0.82, t * 0.09, h * 0.26, t * 0.03, 6, 3)); this.put("round", slab(w * 0.94, h * 1.78, t * 0.1, Math.min(w * 0.47, h * 0.89), t * 0.03, 10, 3)); this.put("hinge", slab(now.w * 0.66, t * 0.17, t * 0.2, t * 0.08, t * 0.07, 6, 5)); }
     else this.put("now", slab(now.w, now.h, this.body, t * (phone.kind === "iphone" ? 0.42 : 0.33), t * 0.05, 16));
-    this.put("wall", sweep(p.H, t * 3.4, t * 9, t * 2.6)); this.stand(); this.draws();
+    this.put("wall", sweep(p.floor ?? p.H, t * 3.4, t * 9, t * 2.6)); this.stand(); this.draws();
     document.fonts?.load(`700 40px ${FONT}`, "카톡 대화").then(() => document.fonts.load(`600 40px ${FONT}`, "1ㄱ")).then(() => { this.draws(); this.again?.(); });
   }
   // 조각은 저마다 두 모양을 갖는다: 폰 안에서는 앱 단추, 밖에서는 물건
@@ -228,11 +228,13 @@ export class Studio {
   draw({ tiles, angle, low = 0 }) {
     const { p, body, deep, view, front } = this, { t, old, now, W, H } = p, wide = Math.max(W, H), T = tiles.length, at = tiles.map((b) => this.place(b)), { gl } = this, mood = this.mood ?? NIGHT, shell = this.shell(angle, low), half = now.flip ? now.h / 4 : now.h / 2;
     const boxes = [...tiles.map((b, i) => { const s = (b.k ?? 1) * t * 0.485, o = THING[b.item.id], q = b.form ?? 0, mix = (x, y) => x + (y * t * 0.5 - x) * q; return [at[i], mix(s, o.w), mix(s, o.h), mix((deep / 2) * (1 - 0.6 * (b.seat ?? 0)) * (b.k ?? 1), o.d)]; }), [shell, old.full.w / 2, old.full.h / 2, body / 2], ...front.map((m) => [m, now.w / 2, half, body / 2])];
-    this.begin({ eye: [W * 0.42 + this.look.x * t * 1.6, H * 0.36 + this.look.y * t, wide * 1.6], view, unit: t, floor: H, pool: [W * (W > H ? 0.56 : 0.5), view.y + p.H * (W > H ? 0.46 : 0.6), wide * mood.pool[0], H * mood.pool[1]], slab: [-t * 1.9, t * 0.95], boxes, mood });
+    this.begin({ eye: [W * (p.pool ?? 0.42) + this.look.x * t * 1.6, H * 0.36 + this.look.y * t, wide * 1.6], view, unit: t, floor: p.floor ?? H, pool: [W * (p.pool ?? (W > H ? 0.56 : 0.5)), view.y + p.H * (W > H ? 0.46 : 0.6), wide * mood.pool[0], H * mood.pool[1]], slab: [-t * 1.9, t * 0.95], boxes, mood });
     this.set("uLamp", now.x, now.y - (now.flip ? now.h / 4 : 0), t * 0.9, mood.lamp);
     const all = () => { this.show("old", shell, { kind: 2, self: T, rgb: lin(LOOK.shellOld), tex: "old", size: [old.full.w, old.full.h], dim: 1.15 - 0.45 * low }); for (const [y, h] of [[-0.2, 1], [-0.31, 1.5]]) this.show("btn", chain(shell, move(old.full.w / 2, old.full.h * y, 0)), { kind: 2, self: T, rgb: lin(LOOK.shellOld), tex: "plate" });
       if (now.flip) this.flip(T); else this.show("now", front[0], { kind: 2, self: T + 1, rgb: lin(LOOK.shell), tex: "now", size: [now.w, now.h] });
       tiles.forEach((b, i) => this.tile(at[i], b, i, t)); };
+    // 바닥이 화면 밖에 있으면(두 화면 맞대기의 위 화면) 비칠 것도 없다.
+    if (p.floor) { this.show("wall", grow(1), { kind: 0 }); all(); return; }
     // 비친 모습을 먼저 그리고, 그 위에 바닥을 조금 비치게 덮은 다음, 진짜를 그린다.
     this.set("uFlip", 1); all(); this.show("wall", grow(1), { kind: 0 }); this.set("uFlip", 0); gl.clear(gl.DEPTH_BUFFER_BIT);
     this.set("uGloss", mood.gloss); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE); this.show("wall", grow(1), { kind: 0 }); gl.disable(gl.BLEND); all();
@@ -243,6 +245,16 @@ export class Studio {
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tex.things); gl.activeTexture(gl.TEXTURE0);
     const look = { kind: 1, self, size: [t, t], big: [o.w * t, o.h * t], form, cell2: [j % 4, j >> 2, 1 / 4, 1 / 2], rgb: kept.map((w, c) => { const from = w ** (1 / 2.2), to = gone[c] ** (1 / 2.2); return (from + (to - from) * tone) ** 2.2; }), cell: [j % 4, j >> 2, 1 / 4, 1 / 2], turn: l, thick: 1 - 0.6 * seat, glow: lift * 0.06 }; this.show(item.id, model, look);
     if (o.tail && form > 0.02) this.show("tail", chain(model, move((o.w / 2 - 0.2) * t * form, (-o.h / 2 + 0.31) * t * form, 0), rz(1.12), grow(form)), { ...look, form: 0, cell: [9, 9, 0, 0] }); // 말풍선 꼬리
+  }
+  // 휴대폰 화면 위로 떨어지는 조각과 그 그림자만 그린다. 바탕은 투명해서 뒤의 글과 빈자리가 보인다(below.js).
+  tray(t, W, H) {
+    Object.assign(this, { deep: t * 0.36, tray3: { t, W, H } }); this.shapes(t, 0.97, 0.29, 0.12); this.put("wall", sweep(H * 3, t * 0.2, t, t)); const paint = () => { this.paint("faces", faces()); this.paint("things", things()); this.again?.(); }; paint();
+    document.fonts?.load(`700 40px ${FONT}`, "카톡 대화").then(paint);
+  }
+  drop(tiles) {
+    const { t, W, H } = this.tray3, at = tiles.map((b) => chain(move(b.x * t, b.y * t, t * (0.16 - 0.24 * b.seat)), ry(0.16 * (1 - b.seat)), rx(-0.12 * (1 - b.seat)), rz(b.a)));
+    this.begin({ eye: [W * 0.5, H * 0.45, H * 2.4], view: { x: 0, y: 0, W, H }, unit: t, floor: H * 3, pool: [0, 0, 1e4, 1e4], slab: [-t, t], clear: 0.62, mood: { ...NIGHT, pool: [100, 100] }, boxes: at.map((m, i) => { const o = THING[tiles[i].item.id], q = tiles[i].form; return [m, t * (0.485 + (o.w / 2 - 0.485) * q), t * (0.485 + (o.h / 2 - 0.485) * q), t * (0.18 + (o.d / 2 - 0.18) * q)]; }) });
+    tiles.forEach((b, i) => this.tile(at[i], b, i, t)); this.show("wall", grow(1), { kind: 0 });
   }
   // 조각 하나를 비스듬히 본 모습. 글 옆에 놓는 그림(scripts/build-pictures.mjs)을 같은 재질과 빛으로 찍을 때 쓴다.
   portrait(i, tone, size) {

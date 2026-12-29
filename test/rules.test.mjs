@@ -52,11 +52,15 @@ test("확인하지 못한 것은 된다고 하지 않는다", () => {
 });
 test("한 번도 말하지 않은 것만 말하지 않았다고 한다", () => {
   const say = (care) => R.lead({ ...P.a17, best: { text: "효도폰 추천해 줘", answers: 24, n: 14, care: { of: 14, ...care } } }, R.follow("galaxy", P.a17), { weeks: 4 }).join(" ");
-  assert.match(say({ talk: 1, transit: 0, idcard: 0, bank: 0 }), /교통카드, 신분증, 인증서를 챙기라고 한 답은 한 편도 없었습니다/); assert.match(say({ talk: 1, transit: 2, idcard: 0, bank: 1 }), / 신분증을 챙기라고 한 답은/); assert.doesNotMatch(say({ talk: 0, transit: 1, idcard: 1, bank: 1 }), /한 편도/);
+  assert.match(say({ talk: 1, transit: 0, idcard: 0, bank: 0 }), /AI 답 14편 가운데 이 3가지를 챙기라고 한 답은 없었습니다/); assert.match(say({ talk: 1, transit: 2, idcard: 0, bank: 1 }), / 신분증을 챙기라고 한 답은 없었습니다/); assert.doesNotMatch(say({ talk: 0, transit: 1, idcard: 1, bank: 1 }), /없었습니다/); assert.match(say({ of: 9, transit: 0, idcard: 0, bank: 0 }), /24편 중 14편이 이 폰을 권했습니다\. 원문을 읽은 9편 가운데 이 3가지를/);
 });
 test("카톡 된다는 답이 이어지면 몇 주째인지 말하고, 새 주를 아직 안 읽었으면 읽은 주까지만 말한다", () => {
   const say = (best) => R.lead({ ...P.folder2, os: 6, best: { text: "효도폰 추천해 줘", answers: 71, n: 11, ...best } }, R.follow("galaxy", P.folder2), { weeks: 10 }).join(" "), run = { n: 5, till: "2026-12-27", from: "2026-11-29" };
   assert.match(say({ read: 11, can: 8, run }), /5주째 나오고 있습니다/); assert.match(say({ read: 10, can: 8, run }), /12월 27일 주까지 5주 내리/); assert.match(say({ read: 11, can: 8, run: { ...run, n: 1 } }), /그중 8편은 카톡도 된다고/); assert.doesNotMatch(say({ read: 11, can: 0, run: { ...run, n: 0 } }), /된다고/);
+});
+test("두 화면 맞대기의 결과는 아예 못 쓰는 것과 챙길 것을 가른다", () => {
+  const [dead, body] = R.landed(R.FROMS[0], P.folder2, R.follow("galaxy", P.folder2)); assert.match(dead, /^카톡이 안\s깔립니다$/); assert.match(body, /바꿀 때 카톡, 신분증은 새 폰에서 아예 못 씁니다\. 옛 폰에서 챙길 것은 4가지입니다/); assert.equal(R.todo(R.follow("galaxy", P.folder2)).length, 4);
+  const [some, care] = R.landed(R.FROMS[0], P.a17, R.follow("galaxy", P.a17)); assert.match(some, /^3가지가 안\s들어왔습니다$/); assert.match(care, /교통카드, 신분증, 인증서는 옛 폰에서 따로 챙겨야 합니다/); assert.doesNotMatch(care, /못 씁니다/);
 });
 test("AI에게 물을 말에는 지금 쓰는 폰과 옮길 것이 든다", () => { for (const f of R.FROMS) assert.match(R.question(f), /카톡 대화와 사진, 교통카드 잔액, 모바일 신분증, 은행 인증서/); assert.match(R.question(R.FROMS[0]), /이상\)를 쓰십니다/); assert.match(R.question(R.FROMS[2]), /안드로이드 폰을 쓰십니다/); assert.match(R.question(R.FROMS[3]), /아이폰을 쓰십니다/); });
 test("새 주를 이틀 넘게 못 받으면 묵은 숫자라고 알린다", () => { assert.equal(R.stale(["2026-12-27"], "2027-01-05"), false); assert.equal(R.stale(["2026-12-27"], "2027-01-06"), true); });

@@ -19,10 +19,10 @@ test("폴더2에서 카톡 대화를 챙기지 않으면 모두 챙겼다고 하
   const ids = [...show().matchAll(/ id="([^"]+)"/g)].map((m) => m[1]); assert.equal(new Set(ids).size, ids.length);
 });
 test("받는 날보다 먼저 지워질 백업이면 날짜 안내가 다시 백업하라고 말한다", () => { const S = V.state(fixed, "iphone", "galaxy-a17", ["talk"]); assert.match(V.dayHtml(S, "2027-01-20", "2026-12-29", "2026-12-29"), /1월 19일\(화\) 밤에 다시 백업하고/); assert.match(V.dayHtml(S, "2027-01-02", "2026-12-29", "2026-12-29"), /1월 12일\(화\)<\/b>까지만/); assert.match(V.dayHtml(V.state(fixed, "galaxy", "galaxy-a17"), "2027-01-02", "2026-12-29", ""), /1월 15일\(금\)/); });
-const plain = (h) => h.replace(/<svg.*?<\/svg>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+const plain = (h) => h.replaceAll('<span class="sr"> (새 창)</span>', "").replace(/<svg.*?<\/svg>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 test("챙기라고 한 답은 답 한 편에 종이 한 장으로 센 그대로 그리고, 안 읽은 답은 전체 편수에서 뺀다", () => {
   const html = V.careHtml(data), text = plain(html), { care } = data; assert.equal(html.match(/<i[ >]/g).length, data.answers); assert.equal((html.match(/<i class="on">/g) ?? []).length, care.n); assert.equal(care.at.length, care.n); assert.ok(care.of <= data.answers);
-  assert.ok(text.includes(`답 ${care.of}편을 모두 찾아봤습니다`)); assert.doesNotMatch(plain(V.careHtml({ ...data, care: { ...care, of: data.answers } })), /아직 읽지 않은/); assert.match(plain(V.careHtml({ ...data, care: { ...care, of: data.answers - 2 } })), /아직 읽지 않은 2편은 뺐습니다/);
+  assert.ok(text.includes(`답 ${care.of}편을 모두 찾아봤습니다`)); const pay = data.questions.reduce((n, q) => n + q.said.pay, 0); if (pay && !care.transit) assert.ok(text.includes(`삼성페이를 말한 답은 ${pay}편인데`)); assert.doesNotMatch(plain(V.careHtml({ ...data, care: { ...care, transit: 1 } })), /삼성페이/); assert.doesNotMatch(plain(V.careHtml({ ...data, care: { ...care, of: data.answers } })), /아직 읽지 않은/); assert.match(plain(V.careHtml({ ...data, care: { ...care, of: data.answers - 2 } })), /아직 읽지 않은 2편은 뺐습니다/);
   assert.match(plain(V.careHtml({ ...data, care: { ...care, n: 0, at: [], one: undefined } })), /한 편도 없었습니다/); assert.match(plain(V.careHtml({ ...data, care: { ...care, n: 3, at: [1, 2, 3], one: undefined } })), /3편입니다/);
 });
 test("떨어지는 것마다 그 폰을 권한 답 가운데 몇 편이 말했는지 옆에 적는다", () => {
@@ -66,11 +66,11 @@ test("편수를 누르면 그 폰의 GenRank.com 페이지로 간다", () => {
 });
 test("된다고 한 답은 원문에 적은 말을 한 줄씩 옮기고, 몇 편을 무엇에서 셌는지 함께 적는다", () => {
   const h = V.proofHtml(V.state(fixed, "galaxy", "galaxy-folder2")); assert.equal(h.match(/<li><q>카카오톡도 &lt;지원&gt;<\/q>/g).length, 5); assert.match(h, /나머지 1편 보기/); assert.match(plain(h), /5편은 이렇게 적었습니다/); assert.match(plain(h), /5주째 나옵니다/);
-  const a = { ...V.state(fixed, "galaxy", "galaxy-a17") }; assert.match(plain(V.leadHtml(a)), /효도폰을 물은 AI 답 \d+편 중 5편이 이 폰을 권했습니다/); assert.match(plain(V.proofHtml({ ...a, phone: { ...a.phone, all: 9 } })), /다른 질문까지 합치면 답 \d+편 중 9편/);
+  const a = { ...V.state(fixed, "galaxy", "galaxy-a17") }; assert.match(plain(V.leadHtml(a)), /이 폰을 권한 AI 답 5편 가운데/); assert.match(plain(V.sourceHtml(a)), /효도폰.*답 \d+편/); assert.match(plain(V.proofHtml({ ...a, phone: { ...a.phone, all: 9 } })), /다른 질문까지 합치면 답 \d+편 중 9편/);
   for (const p of gr.phones) for (const l of p.best?.lines ?? []) assert.ok(l.quote.length <= 40, l.quote);
 });
 test("아직 읽지 않은 답이 섞이면 읽은 편수로만 말하고, 하나도 읽지 않았으면 말하지 않는다", () => {
-  const say = (of) => plain(V.leadHtml(V.state(withBest("galaxy-a17", { care: none(of) }), "galaxy", "galaxy-a17"))); assert.match(say(5), /그 가운데 교통카드.*한 편도 없었습니다/); assert.match(say(3), /원문을 읽은 3편 가운데 교통카드/); assert.doesNotMatch(say(0), /한 편도 없었습니다/);
+  const say = (of) => plain(V.leadHtml(V.state(withBest("galaxy-a17", { care: none(of) }), "galaxy", "galaxy-a17"))); assert.match(say(5), /AI 답 5편 가운데 이 3가지를 챙기라고 한 답은 없었습니다/); assert.match(say(3), /원문을 읽은 3편 가운데 이 3가지를/); assert.doesNotMatch(say(0), /없었습니다/); assert.match(say(0), /효도폰을 물은 AI 답 \d+편 중 5편이 이 폰을 권했습니다/);
   assert.match(plain(V.listHtml(V.state(withBest("galaxy-a17", { care: none(3) }), "galaxy", "galaxy-a17"))), /이 폰을 권한 AI 답 가운데 읽은 3편 중/);
 });
 test("폴더2가 이번 주 답에 없거나 측정을 한 주 건너뛰어도 거짓 문장이 없다", () => {

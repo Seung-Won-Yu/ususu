@@ -4,6 +4,8 @@ import { Hunt, LEAN, POUR, Pour, STEP, ease, plan, slot, swing } from "./pour.js
 import { SHAPE } from "./glyphs.js";
 import { THING } from "./things.js";
 // 글 옆에 놓는 조각 그림. 첫 화면과 같은 렌더러로 찍은 것이고, 자리는 style.css가 정한다.
+// 입체로 못 그리는 기기에서 두 화면 맞대기의 조각을 그림으로 놓는다.
+export const drops = (root, items, white) => root.classList.add("is-flat") ?? items.map((i, n) => { const el = document.createElement("div"); el.className = "drop"; el.innerHTML = cube(i.id, white(n)); root.append(el); return el; });
 export const cube = (id, white) => `<span class="cube${white ? " is-white" : ""}" data-i="${id}" aria-hidden="true"></span>`;
 export const solid = (id) => `<path fill-rule="evenodd" d="${SHAPE[id]}"/>`;
 const f = (n) => Math.round(n * 100) / 100, rect = (x, y, w, h, r, c = "") => `<rect${c && ` class="${c}"`} x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="${f(r)}"/>`;

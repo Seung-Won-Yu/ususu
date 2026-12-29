@@ -26,7 +26,7 @@ function tool() {
   const words = () => {
     $("[data-pick=from]").textContent = S.from.ko; $("[data-pick=to]").textContent = S.phone.ko;
     $("[data-ro]").textContent = to(S.phone.ko).slice(S.phone.ko.length); $("[data-full]").textContent = askLine(S.from, S.phone);
-    $("[data-h1]").innerHTML = V.h1(S); $("[data-lead]").innerHTML = V.leadHtml(S); $("[data-source]").innerHTML = V.sourceHtml(S, today);
+    $("[data-h1]").innerHTML = V.h1(S); $("[data-lead]").innerHTML = V.leadHtml(S); $("[data-source]").innerHTML = V.sourceHtml(S, today); for (const a of all("[data-twin]")) a.href = `${rel}pour/?from=${S.from.id}&to=${S.phone.id}`;
   };
   // 백업이 새 폰을 받기 전에 지워지면 체크해 두었어도 챙긴 것으로 치지 않는다.
   // 적어 둔 백업 날짜는 체크를 껐다 켜도 저절로 늦춰지지 않는다. 늦춰지면 이미 지워진 백업을 믿게 된다.
@@ -131,3 +131,7 @@ function finder() {
 if (stale(data.weeks, today)) for (const e of all("[data-stale]")) e.textContent = V.OLD;
 document.documentElement.dataset.on = ""; const wait = $("[data-wait]"); if (wait) { wait.className = "kept"; wait.textContent = ""; delete wait.dataset.wait; }
 tool(); paste(); finder();
+// 두 화면 맞대기는 그 쪽에서만 받는다.
+const over = $("[data-above]"), under = $("[data-below]"), kit = { rel, box, calm };
+const halt = (e) => { console.error(e); const q = new URLSearchParams(location.search), S = V.state(data, q.get("from"), q.get("to")), line = $("[data-kept]"); $("[data-sync]")?.remove(); $("[data-cue]")?.remove(); line.className = "kept is-said"; line.innerHTML = NOTICE.broken(`${V.hrefOf(rel, S.phone)}${S.phone.page ? "?" : "&"}from=${S.from.id}#list`); };
+if (over) import("./above.js").then((m) => m.openAbove(over, kit)).catch(halt); if (under) import("./below.js").then((m) => m.openBelow(under, kit)).catch(halt);

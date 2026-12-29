@@ -1,5 +1,5 @@
 // 고른 폰에 따라 바뀌는 글과 목록. 빌드와 브라우저가 같은 함수로 그린다.
-import { ITEMS, FROMS, SKIP, askLine, deadline, early, esc, falls, follow, gone, headline, how, isDay, iso, kday, lead, needsBackup, never, nick, noTalk, num, obj, plus, question, stale, subj, to, todo, topic, TALK } from "./rules.js";
+import { ITEMS, FROMS, SKIP, askLine, landed, deadline, early, esc, falls, follow, gone, headline, how, isDay, iso, kday, lead, needsBackup, never, nick, noTalk, num, obj, plus, question, stale, subj, to, todo, topic, TALK } from "./rules.js";
 import { cube, solid } from "./scene.js";
 import { BRANDS, brandOf } from "./brands.js";
 export const GR = "https://www.genrank.com/ko-kr";
@@ -20,23 +20,25 @@ export const phoneGroups = (data, now) => { const list = data.phones.filter((p) 
 export const h1 = (S) => headline(S.items).map((l) => `<span>${l}</span>`).join(" ");
 export const leadHtml = (S) => lead(S.phone, S.items, { weeks: S.data.weeks.length }).map((l) => `<span>${esc(l)}</span>`).join(" ");
 export const OLD = ". 그 뒤로 새로 세지 못해 지금 답과 다를 수 있습니다";
+// 두 화면 맞대기에서 고른 새 폰을 AI가 얼마나 권했는지
+export const whyHtml = (S) => { const b = S.phone.best, q = b && S.data.questions.find((x) => x.slug === b.slug); return q ? `AI 답 ${num(q.answers)}편 중 ${num(b.n)}편이 권한 폰입니다. 출처: ${out(askUrl(q.slug), "GenRank.com")}` : `출처: ${out(askUrl(S.ask.slug), "GenRank.com")}`; };
 export const sourceHtml = (S, today) => `출처: ${out(askUrl(S.ask.slug), `GenRank.com “${S.ask.text}”`)}, <span class="nb">답 ${num(S.ask.answers)}편, ${range(S.data.weeks, true)}</span>${stale(S.data.weeks, today) ? OLD : ""}`;
 
 // 챙길 것 목록
 const doc = (S, ids) => { const by = new Map(); for (const id of new Set([ids].flat())) { const d = S.data.docs[id]; by.set(d.by, [...(by.get(d.by) ?? []), out(d.url, d.title)]); } return `<p class="doc">${[...by].map(([who, links]) => `<span>${esc(who)}, ${links.join(", ")}</span>`).join("<br>")}</p>`; };
 const icon = (id) => `<svg viewBox="0 0 24 24">${solid(id)}</svg>`;
 // 옛 폰에서 챙기라고 한 AI 답. 답 한 편이 종이 한 장이고, 챙기라고 한 답만 색이 찬다.
-export const careHtml = (data) => { const { care, weeks, questions } = data, at = new Set(care.at), one = care.one, all = questions.reduce((n, q) => n + q.answers, 0);
+export const careHtml = (data) => { const { care, weeks, questions } = data, at = new Set(care.at), one = care.one, all = questions.reduce((n, q) => n + q.answers, 0), pay = questions.reduce((n, q) => n + (q.said?.pay ?? 0), 0);
   const sheets = Array.from({ length: all }, (_, i) => (at.has(i) ? `<i class="on">${icon("talk")}</i>` : "<i></i>")).join("");
   return `<section class="band is-care" id="care"><div class="wrap"><h2>옛 폰에서 챙기라고 한 AI 답</h2><p class="zero">${num(care.n)}<small>편 / ${num(care.of)}편</small></p>
 <div class="field" role="img" aria-label="답 ${num(all)}편을 종이로 늘어놓은 그림. 챙기라고 한 ${num(care.n)}편만 색이 차 있습니다.">${sheets}</div>
-<p class="lead">AI가 ${weeks.length}주 동안 폰을 추천한 답 ${num(care.of)}편을 모두 찾아봤습니다. 카톡 대화, 교통카드, 신분증, 인증서를 새 폰으로 옮기라고 한 답은 ${care.n ? (care.n === 1 ? "한 편뿐입니다" : `${num(care.n)}편입니다`) : "한 편도 없었습니다"}.${one ? ` 그 한 편도 카톡 대화가 “${esc(one.quote)}”된다고만 하고, ${esc(one.gap)}은 빠뜨렸습니다.` : ""}</p>
+<p class="lead">AI가 ${weeks.length}주 동안 폰을 추천한 답 ${num(care.of)}편을 모두 찾아봤습니다. 카톡 대화, 교통카드, 신분증, 인증서를 새 폰으로 옮기라고 한 답은 ${care.n ? (care.n === 1 ? "한 편뿐입니다" : `${num(care.n)}편입니다`) : "한 편도 없었습니다"}.${one ? ` 그 한 편도 카톡 대화가 “${esc(one.quote)}”된다고만 하고, ${esc(one.gap)}은 빠뜨렸습니다.` : ""}${pay && !care.transit ? ` 새 폰의 삼성페이를 말한 답은 ${num(pay)}편인데, 옛 폰 교통카드에 남은 돈을 챙기라고 한 답은 없었습니다.` : ""}</p>
 <p class="source">출처: GenRank.com ${out(`${GR}/c/products-electronics-phones`, `휴대폰 질문 ${questions.length}개`)}의 답, ${range(weeks, true)}${one ? `. 그 한 편은 ${date(one.week)} 주 ${esc(one.ai)}의 ${out(askUrl(one.slug), "효도폰 답")}` : ""}${care.of < all ? `. 원문을 아직 읽지 않은 ${num(all - care.of)}편은 뺐습니다` : ""}</p></div></section>`; };
 // 새 폰 화면. 따라온 것과 챙긴 것은 하얗게 차고, 아직 안 챙긴 것은 빈자리로 남는다.
 export const slotsHtml = (S) => S.items.map((i) => `<li data-slot="${i.id}" class="${i.s === "stay" || S.done.includes(i.id) ? "is-in" : i.s === "never" ? "is-no" : ""}"><i>${icon(i.id)}</i><span>${i.short ?? i.label}</span></li>`).join("");
 export const leftText = (all, left) => (!left ? "모두 챙겼습니다" : left === all ? `${all}가지` : `${all}가지 중 ${left}가지 남음`);
 // 떨어지는 것마다, 이 폰을 권한 AI 답이 그것을 챙기라고 했는지 센 편수. 답에 없던 폰이면 효도폰 질문의 답 전체에서 센다.
-const told = (S, id, bad) => { const b = S.phone.best, c = b?.care ?? S.ask.care; if (!c || c[id] === undefined) return ""; const who = `${b ? "이 폰을 권한 AI 답" : "효도폰을 추천한 AI 답"}${(bad && b?.can ? b.read < b.n : c.of < (b?.n ?? S.ask.answers)) ? " 가운데 읽은" : ""}`; return bad && b?.can ? `<p class="told is-bad">${who} ${num(b.read)}편 중 <b>${num(b.can)}편은 된다고 함</b></p>` : `<p class="told">${who} ${num(c.of)}편 중 <b>${num(c[id])}편이 말함</b></p>`; };
+const told = (S, id, bad) => { const b = S.phone.best, c = b?.care ?? S.ask.care; if (!c || c[id] === undefined) return ""; const who = `${b ? "이 폰을 권한 AI 답" : "효도폰을 추천한 AI 답"}${(bad && b?.can ? b.read < b.n : c.of < (b?.n ?? S.ask.answers)) ? " 가운데 읽은" : ""}`, at = (n) => out(askUrl(b?.slug ?? S.ask.slug), `${who} ${num(n)}편`); return bad && b?.can ? `<p class="told is-bad"><span>${at(b.read)} 중 <b>${num(b.can)}편은 된다고 함</b></span></p>` : `<p class="told"><span>${at(c.of)} 중 <b>${num(c[id])}편이 말함</b></span></p>`; };
 // 챙기는 법은 한 문장이 한 줄이다. 첫 줄이 지금 할 일이고 나머지는 덧붙는 조건이다.
 const lines = (text) => text.split(/(?<=[다요]\.) /).map((l) => `<span>${esc(l)}</span>`).join(" ");
 export function listHtml(S, today = iso(new Date())) {
@@ -111,4 +113,4 @@ export function backHtml(S, { was, day, today, rel, lost }) {
 export const tableHtml = (phone) => { const from = FROMS.filter((x) => x.id !== "oldgalaxy" || phone.kind === "galaxy"); return `<div class="proof is-wide"><table><thead><tr><td></td>${from.map((x) => `<th scope="col">${x.ko.replace("LG 등 ", "")}에서</th>`).join("")}</tr></thead><tbody>${ITEMS.map((it, i) => `<tr><th scope="row">${it.label}</th>${from.map((x) => { const r = follow(x.id, phone)[i]; return r.s === "stay" ? '<td class="is-hit"><span class="mark">따라옴</span></td>' : r.s === "never" ? '<td class="is-lost"><span class="mark">못 씀</span></td>' : '<td class="is-lost"><span class="mark">챙겨야 함</span></td>'; }).join("")}</tr>`).join("")}</tbody></table></div>`; };
 // 고르는 “갤럭시”는 안드로이드 12 이상이 기준이다. 목록만 보는 사람도 알 수 있게 적는다.
 export const baseNote = (from) => (from.id === "galaxy" ? "안드로이드 12 이상인 갤럭시가 기준입니다. 그보다 오래된 갤럭시는 새 갤럭시로 바꿔도 카톡 대화와 사진이 떨어집니다." : "");
-export { BRANDS, brandOf, FROMS, ITEMS, question, esc, num, to, topic, subj, obj, askLine, headline, falls, gone, todo, never, noTalk, follow, plus, iso, kday };
+export { BRANDS, brandOf, FROMS, ITEMS, landed, question, esc, num, to, topic, subj, obj, askLine, headline, falls, gone, todo, never, noTalk, follow, plus, iso, kday };

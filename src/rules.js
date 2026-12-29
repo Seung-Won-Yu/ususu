@@ -61,6 +61,9 @@ export const noTalk = (items) => items.some((i) => i.id === "talk" && i.s === "n
 
 // 큰 제목. 첫 줄은 고른 폰, 다음 두 줄은 답이다.
 export const askLine = (from, phone) => `${from.ko}에서 ${to(phone.ko)} 바꾸면`;
+// 두 화면 맞대기가 끝난 뒤 새 폰에 남는 말. 아예 못 쓰는 것과 옛 폰에서 챙길 것을 가른다.
+export const landed = (from, phone, items) => { const no = never(items), when = `${from.ko}에서 ${to(phone.ko)} 바꿀 때`, names = (list) => topic(list.map((i) => (i.id === "talk" && i.s === "never" ? "카톡" : i.short ?? i.label)).join(", "));
+  return [noTalk(items) ? "카톡이 안\u00a0깔립니다" : `${falls(items).length}가지가 안\u00a0들어왔습니다`, no.length ? `${when} ${names(no)} 새 폰에서 아예 못 씁니다. 옛 폰에서 챙길 것은 ${todo(items).length}가지입니다.` : `${when} ${names(falls(items))} 옛 폰에서 따로 챙겨야 합니다.`]; };
 export const headline = (items) => (noTalk(items) ? ["카톡이", "안 깔립니다"] : [`${falls(items).length}가지가`, "안 따라옵니다"]);
 export const sentence = (from, phone, items) => `${askLine(from, phone)} ${headline(items).join(" ")}`;
 // 제목 아래 두 문장. 왜 그런지, 그리고 GenRank에서 센 AI의 답은 어땠는지만 말한다. 자세한 안내는 아래 목록이 맡는다.
@@ -78,10 +81,11 @@ export function lead(phone, items, { weeks }) {
   }
   // 안 따라오는 것 가운데, 이 폰을 권한 답이 한 번도 챙기라고 하지 않은 것
   // 원문을 아직 읽지 않은 답이 섞여 있으면 읽은 것만으로 말하고, 하나도 읽지 않았으면 말하지 않는다.
-  const c = b?.care, mute = c?.of ? falls(items).filter((i) => c[i.id] === 0).map((i) => i.short ?? i.label) : [];
+  const c = b?.care, fell = falls(items), mute = c?.of ? fell.filter((i) => c[i.id] === 0) : [], all = b && c?.of === b.n;
+  const what = !mute.length ? "" : mute.length === fell.length ? `이 ${mute.length}가지를` : mute.length > 2 ? `이 가운데 ${mute.length}가지를` : obj(mute.map((i) => i.short ?? i.label).join(", ")), none = `${what} 챙기라고 한 답은 없었습니다.`;
   // 카톡이 옮겨지는 것은 두 폰의 버전이 맞을 때뿐이라, 이 조건만은 첫 화면에서 빼지 않는다.
   const only = items.some((i) => i.id === "talk" && i.s === "stay" && phone.kind === "galaxy") ? "카톡은 두 폰 모두 안드로이드 12 이상일 때만 따라옵니다." : "";
-  return [seen, mute.length ? `${c.of < b.n ? `원문을 읽은 ${num(c.of)}편` : "그"} 가운데 ${obj(mute.join(", "))} 챙기라고 한 답은 한 편도 없었습니다.` : "", only].filter(Boolean);
+  return [...(!mute.length ? [seen] : all ? [`이 폰을 권한 AI 답 ${num(b.n)}편 가운데 ${none}`] : [seen, `원문을 읽은 ${num(c.of)}편 가운데 ${none}`]), only].filter(Boolean);
 }
 
 // AI에게 물을 때 덧붙일 말. 답에 늘 빠져 있던 것, 곧 지금 쓰는 폰과 옮겨야 할 것을 채운다.

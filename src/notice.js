@@ -6,7 +6,9 @@ export const NOTICE = {
   // 찾기에서 맞는 폰이 없을 때
   none: (word, data) => { const w = word.trim(); return `<b>“${esc(w)}”${esc(obj(w).slice(w.length))} 찾지 못했습니다.</b> 최근 ${data.weeks.length}주 AI 답 ${num(data.answers)}편에서 자주 권한 폰만 모아 두었습니다. 이름을 줄여 보거나, ${ANYWAY}`; },
   // 주소에 적힌 폰이 없을 때
-  missing: (phone) => `<b>주소에 적힌 폰을 찾지 못했습니다.</b> 대신 ${esc(obj(phone.ko))} 보여 드립니다. <button class="text" type="button" data-open="to">폰 고르기</button>`,
+  missing: (phone, pick = true) => `<b>주소에 적힌 폰을 찾지 못했습니다.</b> 대신 ${esc(obj(phone.ko))} 보여 드립니다.${pick ? ' <button class="text" type="button" data-open="to">폰 고르기</button>' : ""}`,
+  // 두 화면 맞대기의 파일을 받지 못했거나 그리다 멈췄을 때
+  broken: (href) => `<b>화면을 움직이는 파일을 다 받지 못했습니다.</b> <a href="">다시 불러오기</a> 또는 <a href="${esc(href)}">챙길 것 바로 보기</a>`,
   // 붙여 넣은 답에 아는 폰이 없을 때
   unread: () => `<b>아는 폰 이름을 찾지 못했습니다.</b> “갤럭시 A17”처럼 모델 이름이 든 부분을 붙여 넣어 주세요. <button class="text" type="button" data-open="to">폰을 직접 고르기</button>`,
   offline: () => "<b>인터넷이 끊겼습니다.</b> 지금 열린 화면은 그대로 쓸 수 있습니다. 챙긴 것은 이 브라우저에 남습니다.",
