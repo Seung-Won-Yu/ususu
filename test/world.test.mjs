@@ -24,7 +24,7 @@ test("조각끼리 깊이 겹치지 않는다", () => { const s = settled(plan(3
 test("기울이면 쌓인 조각이 그쪽으로 쏠린다", () => { const s = settled(plan(350, 410), items([0, 1, 2])), x0 = s.left.reduce((n, b) => n + b.x, 0); s.lean(-0.7, 0.7); for (let i = 0; i < 240; i++) s.tick(1 / 120, s.angle); assert.ok(s.left.reduce((n, b) => n + b.x, 0) < x0 + 1); assert.ok(s.left.every((b) => b.x > 0)); });
 test("작은 휴대폰 화면에서도 조각이 모두 착지한 것으로 끝난다", async () => {
   const { FROMS, follow } = await import("../src/rules.js"); const phones = [{ ko: "폴더", kind: "galaxy", flip: 1, os: 6 }, { ko: "갤럭시", kind: "galaxy", os: 16 }, { ko: "아이폰", kind: "iphone" }];
-  for (const [W, H] of [[320, 256], [350, 261], [350, 328], [390, 372]]) for (const p of phones) for (const f of FROMS) { const s = settled(plan(W, H, p.flip), follow(f.id, p).map((i) => ({ ...i, kept: i.s === "stay" }))); for (const b of s.left) assert.ok(b.free && b.hit && b.x > 0 && b.x < W && b.y < H, `${W}x${H} ${f.id} ${p.ko} ${b.item.id}`); }
+  for (const [W, H] of [[296, 206], [320, 256], [350, 261], [350, 328], [390, 372]]) for (const p of phones) for (const f of FROMS) { const s = settled(plan(W, H, p.flip), follow(f.id, p).map((i) => ({ ...i, kept: i.s === "stay" }))); for (const b of s.left) assert.ok(b.free && b.hit && b.x > 0 && b.x < W && b.y < H, `${W}x${H} ${f.id} ${p.ko} ${b.item.id}`); }
 });
 test("미리 쏟아 본 것과 화면에서 쏟는 것이 똑같다", () => {
   const p = plan(390, 332), it = items([0, 1, 2]), seen = settled(p, it, 19), live = new Pour(p, it); live.shake(19);
