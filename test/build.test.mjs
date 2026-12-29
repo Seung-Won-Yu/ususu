@@ -24,9 +24,15 @@ test("모든 쪽이 제목·설명을 따로 갖고, 안쪽 링크가 끊기지 
     for (const [, href] of h.matchAll(/href="(?!https?:|#)([^"]*)"/g)) { const t = new URL(href, `https://x.test/ususu/${u}`).pathname.replace("/ususu/", ""); assert.ok(existsSync(join(s.dir, "dist", t.endsWith("/") || !t ? `${t}index.html` : t)), `${u} → ${href}`); } }
   assert.equal(titles.size, urls.length); assert.equal(notes.size, urls.length); assert.match(await s.page("404.html"), /href="\/ususu\/assets\/style\.css"/); await s.done();
 });
+test("브랜드, 주, 질문, 폰마다 주소가 있고 쪽마다 제 공유 그림을 단다", async () => {
+  const s = await stage({}); await cp(join(ROOT, "og"), join(s.dir, "og"), { recursive: true }); await s.go("build-site.mjs"); const d = await s.data(), map = await s.page("sitemap.xml"), has = (p) => assert.ok(map.includes(`<loc>https://x.test/ususu/${p}</loc>`), p);
+  for (const b of d.brands) has(`brands/${b.id}/`); for (const w of d.weekly) has(`weeks/${w.week}/`); for (const q of d.questions) has(`questions/${q.slug}/`); has("phones/"); has("folder-phones/");
+  for (const [, u] of map.matchAll(/<loc>https:\/\/x\.test\/ususu\/([^<]*)/g)) { const img = (await s.page(`${u}index.html`)).match(/property="og:image" content="https:\/\/x\.test\/ususu\/([^"]+)"/)?.[1]; assert.ok(img && existsSync(join(s.dir, "dist", img)), `${u} → ${img}`); }
+  const m = JSON.parse(await s.page("manifest.webmanifest")); for (const i of m.icons) assert.ok(existsSync(join(s.dir, "dist", i.src)), i.src); await s.done();
+});
 test("옮길 것마다 그림이 있고, 입체 장면과 조각 그림이 배포 파일에 들어간다", async () => {
   const { SHAPE } = await import("../src/glyphs.js"), { ITEMS } = await import("../src/rules.js"); for (const i of ITEMS) assert.match(SHAPE[i.id] ?? "", /^M/i, i.id);
-  const { readFile } = await import("node:fs/promises"), css = await readFile(new URL("../src/style.css", import.meta.url), "utf8");
+  const { readFile } = await import("node:fs/promises"), css = (await Promise.all(["style", "phone"].map((n) => readFile(new URL(`../src/${n}.css`, import.meta.url), "utf8")))).join("");
   for (const [, f] of css.matchAll(/url\("(pictures\/[^"]+)"\)/g)) assert.ok((await readFile(new URL(`../src/${f}`, import.meta.url))).length > 1000, f);
   assert.match(await readFile(new URL("../src/app.js", import.meta.url), "utf8"), /from "\.\/studio\.js"/);
 });

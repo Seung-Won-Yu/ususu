@@ -1,0 +1,71 @@
+/* 휴대폰과 태블릿의 배치. 폭 960px 이하에서만 읽힌다(<link media>). 색, 글자, 부품은 style.css에 있다.
+
+   960px 이하   한 줄로 쌓는다. 글, 장면, 다음 단추가 한 화면이고, 장면은 화면 좌우 끝까지 쓴다.
+   641~960px    태블릿. 장면을 더 높게 두고 창은 가운데에 띄운다.
+   640px 이하   휴대폰. 고르는 창이 아래에서 올라오고, 남은 가짓수와 보내기 단추가 엄지 닿는 아래에 붙어 따라온다.
+   높이 760px 이하  주소창이 보이는 휴대폰. 답, 까닭, 떨어진 조각, 다음 단추가 스크롤 없이 들어오게 줄인다.
+   360px 이하   좁은 휴대폰. 옆으로 넘치지 않게 표와 단추를 한 번 더 줄인다.
+
+   손가락으로 누르는 것은 어디서나 44px 이상이고, 글을 적는 칸은 16px 이상이라 iOS가 화면을 키우지 않는다. */
+:root { --front: 2.25rem; --scene: clamp(20rem, 100svh - 26.75rem - var(--back), 30rem); }
+/* 제목, 까닭, 장면, 다음 단추, 출처 순서로 놓는다. */
+.hero[data-hero] { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.hero[data-hero] :is(.wrap, .say) { display: contents; }
+.hero[data-hero] :is(.ask, h1, .lead, .kept, .stage, .floor, .source) { position: relative; grid-column: 1 / -1; } .hero[data-hero] :is(.ask, h1, .lead) { padding-inline: var(--side); }
+.hero[data-hero] .kept.is-said { z-index: 1; margin: 0.75rem var(--side) 1.25rem; }
+.stage { grid-row: 5; margin-inline: 0.75rem; } .floor { grid-row: 6; }
+.hero[data-hero] .source { grid-row: 7; margin: 0; padding: 0.875rem var(--side) 1rem; background: var(--deeper); }
+/* 다시 쏟기와 보내기는 장면을 가리지 않게 다음 단추와 같은 줄 오른쪽에 놓는다. */
+.hero[data-hero] .actions { position: relative; z-index: 2; grid-area: 6 / 2; flex-wrap: nowrap; gap: 0.5rem; align-self: center; margin: 0; padding-inline-end: calc(var(--side) - 0.5rem); } .hero[data-hero] .actions .button { display: none; }
+.floor { display: flex; justify-content: flex-start; min-height: 3.75rem; padding-inline: var(--side); }
+.tip { inset-inline-end: var(--side); }
+.again { min-height: 2.75rem; padding: 0.25rem 0.875rem; background: rgb(255 255 255 / 0.14); color: #fff; font-size: 0.9375rem; } .again.is-send { justify-content: center; width: 2.75rem; padding: 0; } .again.is-send span { display: none; }
+.cols, #paste .cols, .prose { grid-template-columns: minmax(0, 1fr); } .prose > *, .prose h2 { grid-column: 1; } .prose > h2 + *, .prose > h2:first-child + * { margin-block-start: 0.875rem; }
+.hero.is-word { padding-block-end: 9rem; background: url("pictures/pile.webp") right 0 bottom -1rem / 18rem auto no-repeat, radial-gradient(26rem 15rem at calc(100% - 7rem) calc(100% - 4rem), #64907e, #2c4239 66%, var(--night)) var(--night); }
+.when { position: static; }
+.is-care > .wrap { display: block; } .is-care .lead { margin-block-start: 2rem; } .field { --across: 28; max-width: 40rem; }
+
+@media (min-width: 40.0625rem) { :root { --scene: clamp(26rem, 100svh - 29rem - var(--back), 38rem); } }
+
+@media (max-width: 40rem) {
+  .band { padding-block: 3.75rem; } h2 { font-size: 1.75rem; } h3 { font-size: 1.25rem; } .lead { font-size: 1.0625rem; line-height: 1.6; }
+  .was { --back: 4rem; } .back .what { font-size: 0.8125rem; } .was .back { justify-content: space-between; gap: 1rem; } .back p { display: grid; } .back p b, .back span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .back span { font-size: 0.8125rem; }
+  .top { height: 3.5rem; } .hero { margin-block-start: -3.5rem; padding-block-start: 3.5rem; } .top nav { gap: 1.125rem; }
+  .ask { font-size: clamp(0.9375rem, 4.15vw, 1.125rem); line-height: 1.7; }
+  .big { margin-block: 0.08em 0.24em; font-size: clamp(2.75rem, 14.4vw, 4rem); }
+  .hero .lead { line-height: 1.55; } .hero .source { font-size: 0.8125rem; line-height: 1.5; }
+  .hero.is-word > .wrap { padding-block: 2.5rem 1.5rem; } .hero.is-word { padding-block-end: 8.5rem; background-size: 15rem auto, auto; } .is-word h1 { font-size: 2.25rem; }
+
+  /* 종이 358장도 한 화면에 든다. 그래야 그 가운데 한 장이라는 것이 보인다. */
+  .is-care h2 { font-size: 1.375rem; } .zero { margin-block: 0.02em 0.14em; font-size: 7.5rem; } .zero small { font-size: 0.26em; } .field { --across: 20; gap: 4px; }
+
+  /* 그림과 이름은 한 줄에, 챙기는 법은 그 아래 화면 폭을 다 써서 적는다. 글줄이 짧아 뚝뚝 끊기지 않는다. */
+  .group + .group { margin-block-start: 3.25rem; }
+  .item { grid-template-columns: 3.25rem minmax(0, 1fr); gap: 0.25rem 0.75rem; padding-block: 1.25rem 0.75rem; } .item > .cube { --cube: 3.75rem; grid-row: 1; margin: -0.25rem 0 -0.25rem -0.4rem; } .item > .name { align-self: center; margin: 0; } .more-of { grid-column: 1 / -1; }
+  .name { font-size: 1.1875rem; } .save { font-size: 1rem; } .swap { padding: 1.125rem 1.25rem; }
+  .cols { gap: 2.5rem; } .mini { display: none; } .when, [data-others] { padding: 1.5rem 1.25rem; border-radius: 20px; } .when .is-wide { display: none; } .stack { margin-block-start: 1.25rem; }
+  /* 엄지가 닿는 아래쪽에 붙어 따라오다가, 이 구역이 끝나면 함께 올라간다. */
+  .is-sheet:has(> .bar) { padding-block-end: 0; }
+  .js .bar { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-block-start: 2.5rem; padding: 0.625rem var(--side) calc(0.625rem + env(safe-area-inset-bottom)); background: var(--sheet); box-shadow: 0 -1px 0 var(--line), 0 -10px 24px -14px rgb(18 33 27 / 0.28); }
+  .bar p { display: grid; gap: 0.375rem; line-height: 1.2; } .bar p span { display: flex; gap: 0.25rem; } .bar i { width: 1.125rem; aspect-ratio: 1; border-radius: 27%; background: var(--gone); transition: background-color 0.3s, box-shadow 0.3s; } .bar .is-in { background: #fff; box-shadow: inset 0 0 0 1.5px var(--edge); } .bar .button { min-height: 3rem; padding-inline: 1.25rem; }
+
+  .matrix tr > :first-child { width: 5.75rem; } .matrix :is(td, th) { height: 2.5rem; } .matrix th[scope="row"] { padding-inline-end: 0.375rem; font-size: 0.8125rem; line-height: 1.2; letter-spacing: -0.02em; } .matrix th[scope="col"] { font-size: 0.75rem; } .matrix th small { font-size: 0.75rem; } .matrix .run td { height: 1.75rem; } .matrix .is-run { font-size: 0.8125rem; }
+  .matrix small.is-tight { visibility: hidden; } .proof :is(th, td) { height: 3.25rem; } .proof thead :is(th, td), .proof tbody td, .proof tbody th { font-size: 0.8125rem; } .proof tbody td, .proof thead th { padding-inline: 0.125rem; } .proof tbody td > .mark { min-width: 100%; padding-inline: 0.125rem; }
+  .groups section { grid-template-columns: minmax(0, 1fr); padding-block: 2rem; } .groups .names { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0 1.5rem; } .drops { --cube: 2.75rem; }
+  .moves, .facts { gap: 2.5rem; } .trend svg { height: 7rem; } .trend { gap: 0.3125rem; } .trend li { font-size: 0.75rem; letter-spacing: -0.02em; }
+  .quote { padding: 1.25rem; font-size: 1.0625rem; } .reask { margin-block-start: 3.75rem; } .prose > h2 { margin-block-start: 3.5rem; }
+  .rows li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0; } .rows .who { grid-column: 1; } .rows .cnt { grid-row: 2; font-size: 0.9375rem; } .rows .res { grid-row: 1 / span 2; grid-column: 2; min-width: 0; }
+
+  /* 고르는 창과 보내는 창은 아래에서 올라온다. 머리를 잡고 끌어내리면 닫힌다. */
+  .sheet, .sheet.is-send { width: 100%; max-height: calc(100dvh - 3rem); margin: auto 0 0; border-radius: 22px 22px 0 0; opacity: 1; translate: 0 100%; } .sheet[open] { translate: 0 0; } @starting-style { .sheet[open] { opacity: 1; translate: 0 100%; } }
+  .sheet.is-to { height: calc(100dvh - 3rem); }
+  .sheet-head { position: relative; padding: 1.5rem 0.75rem 0.5rem var(--side); touch-action: none; } .sheet-head::before { content: ""; position: absolute; inset: 0.5rem auto auto 50%; width: 2.25rem; height: 0.25rem; border-radius: 1rem; background: rgb(18 33 27 / 0.22); translate: -50% 0; }
+  .sheet-body { padding: 0 var(--side) calc(1.25rem + env(safe-area-inset-bottom)); } .choices { margin-inline: calc(-1 * var(--side)); padding-inline: var(--side); } .choice { min-height: 3.25rem; } .find input { min-height: 3rem; }
+  .is-send .sheet-body { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; } .shot { width: min(100%, 36dvh); margin-inline: auto; } .shot-side .stack { margin-block-start: 1rem; }
+}
+@media (max-width: 40rem) and (max-height: 47.5rem) {
+  :root { --back: 1.875rem; --front: 1.25rem; --scene: clamp(15rem, 100svh - 20.5rem - var(--back), 23rem); }
+  .was { --back: 3.5rem; } .top { height: 3rem; } .hero { margin-block-start: -3rem; padding-block-start: 3rem; } .ask { line-height: 1.6; } .floor { min-height: 3.5rem; }
+  .big { margin-block: 0.04em 0.16em; font-size: clamp(2.25rem, 11.6vw, 2.875rem); } .hero .lead { font-size: 0.9375rem; line-height: 1.5; } .scene .label { display: none; } .tip { inset-block-start: 0; font-size: 0.875rem; line-height: 1.3; }
+}
+@media (max-width: 22.5rem) { .top nav { gap: 0.875rem; } .top nav a { font-size: 0.9375rem; } .matrix tr > :first-child { width: 5.25rem; } .field { gap: 3px; } .again { padding-inline: 0.75rem; } .bar .button { padding-inline: 1rem; } }

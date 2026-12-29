@@ -7,6 +7,9 @@ export const THING = {
   talk: { w: 2.16, h: 1.16, d: 0.3, r: 0.34, b: 0.1, tail: true }, talkpics: print,
   transit: card, idcard: card, bank: { w: 1.14, h: 1.42, d: 0.1, r: 0.05, b: 0.025 },
 };
+// 말풍선에 적는 말. 부모님이 실제로 보낸 말을 적으면 그 말이 떨어진다(app.js의 보내기 창).
+export const SAY = { line: "밥은 먹었니?", under: "따뜻하게 입고 다녀" }, SAID = { ...SAY };
+export const speak = (line) => Object.assign(SAY, line ? { line, under: "" } : SAID);
 // 앞면은 색 대신 네 가지 농도로 그린다. 빨강은 먹, 초록은 밝은 곳, 파랑은 그늘이다. 바탕색은 studio.js가 정한다.
 const INK = "#f00", PALE = "#0f0", SHADE = "#00f";
 export function drawThings(g, cell, font) {
@@ -19,7 +22,7 @@ export function drawThings(g, cell, font) {
     fill(INK, 0.92); g.beginPath(); g.moveTo(0, h * 0.72); g.quadraticCurveTo(w * 0.5, h * 0.58, w, h * 0.74); g.lineTo(w, h); g.lineTo(0, h); g.fill();
     for (const [x, y, s] of [[w * 0.4, h * 0.655, 1], [w * 0.56, h * 0.66, 0.78]]) { g.beginPath(); g.arc(x, y - 29 * s, 6.2 * s, 0, 7); g.fill(); bar(x - 7.5 * s, y - 21 * s, 15 * s, 30 * s, 6 * s); } g.restore(); fill(INK); say(name, w / 2, h - 10, 15, 700, "center"); };
   const art = {
-    talk(w, h) { fill(INK); say("밥은 먹었니?", 23, h * 0.46, 32); say("따뜻하게 입고 다녀", 23, h * 0.76, 22, 600); },
+    talk(w, h) { fill(INK); if (SAY.under) { say(SAY.line, 23, h * 0.46, 32); say(SAY.under, 23, h * 0.76, 22, 600); return; } let size = 38; g.font = `700 ${size}px ${font}`; g.letterSpacing = `${-size * 0.03}px`; size = Math.min(38, (size * (w - 44)) / g.measureText(SAY.line).width); say(SAY.line, w / 2, h * 0.5 + size * 0.36, size, 700, "center"); },
     talkpics: (w, h) => photo(w, h, "카톡 사진"), photos: (w, h) => photo(w, h, "사진"),
     transit(w, h) { fill(INK); say("교통카드", 13, 27, 20); fill(INK, 0.85); say("잔액", 13, h - 13, 14, 600); fill(INK); icon("transit", w - 62, h - 60, 50); g.lineWidth = 3.4; g.lineCap = "round"; g.strokeStyle = INK; for (const r of [6, 12, 18]) { g.beginPath(); g.arc(w - 34, 20, r, -0.75, 0.75); g.stroke(); } },
     idcard(w, h) { fill(PALE, 0.95); bar(12, 14, 50, h - 28, 5); g.save(); g.beginPath(); g.roundRect(12, 14, 50, h - 28, 5); g.clip(); fill(INK, 0.92); g.beginPath(); g.arc(37, h * 0.45, 12.5, 0, 7); g.fill(); bar(17, h * 0.63, 40, 60, 17); g.restore(); fill(INK); say("신분증", 74, 32, 20); fill(INK, 0.42); for (const [y, l] of [[45, 62], [57, 50], [69, 56]]) bar(74, y, l, 5); },

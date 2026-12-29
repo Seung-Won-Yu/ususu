@@ -51,8 +51,12 @@ test("확인하지 못한 것은 된다고 하지 않는다", () => {
   assert.match(save({ ...P.a17, ko: "스타일폴더2", nfc: "unknown" }, "idcard"), /^스타일폴더2는 발급에 쓰는 NFC가 있는지 확인하지 못했습니다/); assert.doesNotMatch(save(P.a17, "idcard"), /확인하지 못/);
 });
 test("한 번도 말하지 않은 것만 말하지 않았다고 한다", () => {
-  const say = (unsaid) => R.lead({ ...P.a17, best: { text: "효도폰 추천해 줘", answers: 24, n: 14, unsaid } }, R.follow("galaxy", P.a17), { weeks: 4 }).join(" ");
-  assert.match(say({ talk: 23, transit: 0, idcard: 0, bank: 0 }), /교통카드, 신분증, 인증서를 말한 답은 한 편도 없었습니다/); assert.match(say({ talk: 23, transit: 2, idcard: 0, bank: 1 }), / 신분증을 말한 답은/); assert.doesNotMatch(say({ talk: 0, transit: 1, idcard: 1, bank: 1 }), /한 편도/);
+  const say = (care) => R.lead({ ...P.a17, best: { text: "효도폰 추천해 줘", answers: 24, n: 14, care: { of: 14, ...care } } }, R.follow("galaxy", P.a17), { weeks: 4 }).join(" ");
+  assert.match(say({ talk: 1, transit: 0, idcard: 0, bank: 0 }), /교통카드, 신분증, 인증서를 챙기라고 한 답은 한 편도 없었습니다/); assert.match(say({ talk: 1, transit: 2, idcard: 0, bank: 1 }), / 신분증을 챙기라고 한 답은/); assert.doesNotMatch(say({ talk: 0, transit: 1, idcard: 1, bank: 1 }), /한 편도/);
+});
+test("카톡 된다는 답이 이어지면 몇 주째인지 말하고, 새 주를 아직 안 읽었으면 읽은 주까지만 말한다", () => {
+  const say = (best) => R.lead({ ...P.folder2, os: 6, best: { text: "효도폰 추천해 줘", answers: 71, n: 11, ...best } }, R.follow("galaxy", P.folder2), { weeks: 10 }).join(" "), run = { n: 5, till: "2026-12-27", from: "2026-11-29" };
+  assert.match(say({ read: 11, can: 8, run }), /5주째 나오고 있습니다/); assert.match(say({ read: 10, can: 8, run }), /12월 27일 주까지 5주 내리/); assert.match(say({ read: 11, can: 8, run: { ...run, n: 1 } }), /그중 8편은 카톡도 된다고/); assert.doesNotMatch(say({ read: 11, can: 0, run: { ...run, n: 0 } }), /된다고/);
 });
 test("AI에게 물을 말에는 지금 쓰는 폰과 옮길 것이 든다", () => { for (const f of R.FROMS) assert.match(R.question(f), /카톡 대화와 사진, 교통카드 잔액, 모바일 신분증, 은행 인증서/); assert.match(R.question(R.FROMS[0]), /이상\)를 쓰십니다/); assert.match(R.question(R.FROMS[2]), /안드로이드 폰을 쓰십니다/); assert.match(R.question(R.FROMS[3]), /아이폰을 쓰십니다/); });
 test("새 주를 이틀 넘게 못 받으면 묵은 숫자라고 알린다", () => { assert.equal(R.stale(["2026-12-27"], "2027-01-05"), false); assert.equal(R.stale(["2026-12-27"], "2027-01-06"), true); });

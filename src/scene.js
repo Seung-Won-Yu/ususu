@@ -1,5 +1,5 @@
 // 장면을 SVG로 그린다. 서버에서는 다 쏟아진 모습을 미리 그려 두고, 브라우저에서는 같은 그림을 움직인다.
-import { ITEMS, topic } from "./rules.js";
+import { ITEMS, esc, topic } from "./rules.js";
 import { Hunt, LEAN, POUR, Pour, STEP, ease, plan, slot, swing } from "./pour.js";
 import { SHAPE } from "./glyphs.js";
 import { THING } from "./things.js";
@@ -27,15 +27,20 @@ function flip({ t, b, now }) {
   const cells = Array.from({ length: 9 }, (_, i) => rect(((i % 3) - 1) * s * 1.09 - s / 2, -h / 2 + b + s * 0.12 + ((i / 3) | 0) * s * 1.09, s, s, s * 0.2, "slot") + ghost(i, ((i % 3) - 1) * s * 1.09, -h / 2 + b + s * 0.62 + ((i / 3) | 0) * s * 1.09, s)).join("");
   return `${rect(-w / 2, -h / 2, w, half - 1.5, t * 0.22, "shell")}${rect(-w / 2, 1.5, w, half - 1.5, t * 0.22, "shell")}${rect(-w * 0.32, -t * 0.06, w * 0.64, t * 0.12, t * 0.04, "hinge")}${cells}${keys}`;
 }
-const inner = (sim, phone, from, tag) => { const { p } = sim, { now, old, t, b } = p; return `<g transform="translate(${f(now.x)} ${f(now.y)})">${now.flip ? flip(p) : body(p, now.w, now.h, phone.kind, "shell") + camera(phone.kind, -now.h / 2 + b * 0.36 + p.head * 0.4, t)}</g><g data-old transform="${pose({ x: old.x, y: old.y + (sim.low ?? 0) * p.drop, a: sim.angle })}"><g transform="translate(0 ${f(-p.shift)})">${body({ ...p, t: p.u, ...old, old }, old.full.w, old.full.h, from.id, "shell is-old")}</g></g><g data-tiles>${sim.tiles.map((x) => tile(p, x, tag)).join("")}</g><text class="label" x="${f(now.x)}" y="${f(now.y - now.h / 2 - 14)}">${phone.ko}</text>`; };
+const inner = (sim, phone, from, tag) => { const { p } = sim, { now, old, t, b } = p; return `<g transform="translate(${f(now.x)} ${f(now.y)})">${now.flip ? flip(p) : body(p, now.w, now.h, phone.kind, "shell") + camera(phone.kind, -now.h / 2 + b * 0.36 + p.head * 0.4, t)}</g><g data-old transform="${pose({ x: old.x, y: old.y + (sim.low ?? 0) * p.drop, a: sim.angle })}"><g transform="translate(0 ${f(-p.shift)})">${body({ ...p, t: p.u, ...old, old }, old.full.w, old.full.h, from.id, "shell is-old")}</g></g><g data-tiles>${sim.tiles.map((x) => tile(p, x, tag)).join("")}</g><text class="label" x="${f(now.x)}" y="${f(now.y - now.h / 2 - 14)}">${esc(phone.ko)}</text>`; };
 const dress = (items, done) => items.map((i) => ({ ...i, kept: i.s === "stay" || (i.s === "gone" && done.includes(i.id)) }));
 const seat = (sim, b) => { const s = slot(sim.p, b.i); Object.assign(b, { x: s.x, y: s.y, a: 0, k: s.k, form: 0 }); };
 const names = (list) => (list.length ? topic(list.map((i) => i.label).join(", ")) : "");
-const alt = (from, phone, items) => `${from.ko} 폰에서 쏟아진 그림. ${names(items.filter((i) => i.s === "stay"))} ${phone.ko}에 들어가고, ${names(items.filter((i) => i.s !== "stay"))} 바닥에 떨어졌습니다.`;
+const alt = (from, phone, items) => `${from.ko} 폰에서 쏟아진 그림. ${names(items.filter((i) => i.s === "stay"))} ${esc(phone.ko)}에 들어가고, ${names(items.filter((i) => i.s !== "stay"))} 바닥에 떨어졌습니다.`;
+// 다 쏟아져 멈춘 모습. 서버에서 미리 그릴 때, 움직임을 줄인 기기에서, 보내는 그림을 만들 때 함께 쓴다.
+export function rested(p, items, done = [], tries = 4) {
+  const sim = new Hunt(p, dress(items, done)).all(tries); sim.turn(LEAN, 0); sim.low = 1;
+  for (const b of sim.tiles) { b.in ? seat(sim, b) : (b.l = up(b)); Object.assign(b, { hold: b.free || b.in ? 0 : 1, seat: b.in ? 1 : 0, tone: b.hit && !b.in ? 1 : 0, lift: 0 }); }
+  return sim;
+}
 // 다 쏟아진 뒤의 모습
 export function still(W, H, { from, phone, items, done = [] }, tag = "a") {
-  const sim = new Hunt(plan(W, H, phone.flip), dress(items, done)).all();
-  sim.turn(LEAN, 0); sim.low = 1; for (const b of sim.tiles) b.in ? seat(sim, b) : (b.l = up(b));
+  const sim = rested(plan(W, H, phone.flip), items, done, undefined);
   return `<svg class="scene" viewBox="0 0 ${W} ${H}" role="group" aria-label="${alt(from, phone, items)}">${inner(sim, phone, from, tag)}</svg>`;
 }
 
@@ -50,15 +55,18 @@ export class Stage {
     svg.addEventListener("pointerdown", (e) => this.grab(e));
     for (const kind of ["pointerover", "pointerout"]) svg.addEventListener(kind, (e) => { if (e.pointerType !== "mouse") return; this.over = kind === "pointerover" ? e.target.closest?.("[data-t]")?.dataset.t : null; this.run(); });
     svg.addEventListener("click", (e) => { if (this.dragged) { e.preventDefault(); this.dragged = false; } }, true);
-    new ResizeObserver(() => { const { width, height } = svg.getBoundingClientRect(); if (this.state && width && (Math.abs(width - this.w) > 1 || Math.abs(height - this.h) > 1)) this.load(this.state, { still: true }); }).observe(svg);
+    // 크기가 그대로여도 위에 안내가 끼어들면 장면의 자리가 밀린다. 그때도 입체 그림을 새 자리에 다시 놓는다.
+    const look = new ResizeObserver(() => { const { width, height } = svg.getBoundingClientRect(); if (this.state && width && (Math.abs(width - this.w) > 1 || Math.abs(height - this.h) > 1 || Math.abs(this.drop() - this.off) > 1)) this.load(this.state, { still: true }); }); look.observe(svg); if (studio) look.observe(studio.canvas.parentElement);
     new IntersectionObserver(([e]) => { this.seen = e.isIntersecting; if (this.seen) this.run(); }).observe(svg);
   }
+  // 장면이 첫 화면 맨 위에서 얼마나 내려와 있는지
+  drop() { return this.studio ? this.svg.getBoundingClientRect().top - this.studio.canvas.getBoundingClientRect().top : 0; }
   load(state, { still = false, hold = 0.45 } = {}) {
-    this.state = state; const { width, height } = this.svg.getBoundingClientRect(); if (!width) return;
+    this.state = state; const { width, height } = this.svg.getBoundingClientRect(); if (!width) return; this.off = this.drop();
     Object.assign(this, { w: width, h: height, moves: new Map(), clock: -hold, phase: "pour", lag: 0, last: 0 });
     const p = plan(width, height, state.phone.flip, matchMedia("(min-width: 60.0625rem)").matches), items = dress(state.items, state.done);
     this.svg.setAttribute("viewBox", `0 0 ${f(width)} ${f(height)}`);
-    if (still || this.calm) { this.sim = new Hunt(p, items).all(this.calm ? 8 : 4); this.sim.turn(LEAN, 0); this.sim.low = 1; for (const b of this.sim.tiles) b.in ? seat(this.sim, b) : (b.l = up(b)); this.phase = "rest"; } else { this.sim = new Pour(p, items); this.hunt = new Hunt(p, items); this.beat = 0; }
+    if (still || this.calm) { this.sim = rested(p, state.items, state.done, this.calm ? 8 : 4); this.phase = "rest"; } else { this.sim = new Pour(p, items); this.hunt = new Hunt(p, items); this.beat = 0; }
     for (const b of this.sim.tiles) this.look(b, 1);
     this.sim.onLand = () => this.onLand?.();
     this.svg.innerHTML = inner(this.sim, state.phone, state.from, "a"); this.svg.classList.add("is-live");
@@ -66,6 +74,8 @@ export class Stage {
     if (this.studio) { const hero = this.studio.canvas.getBoundingClientRect(), at = this.svg.getBoundingClientRect(); try { this.studio.load(p, state.from, state.phone, { x: at.left - hero.left, y: at.top - hero.top, W: hero.width, H: hero.height }); this.svg.classList.add("is-3d"); } catch (e) { console.error(e); this.flat(); } }
     this.draw(); if (this.phase !== "rest") this.run();
   }
+  // 말풍선에 적은 말이 바뀌면 앞면 그림만 다시 그린다.
+  say() { this.studio?.draws(); this.draw(); }
   // 그래픽 장치를 잃으면 SVG 그림으로 돌아간다.
   flat() { this.studio?.canvas.remove(); this.studio = null; this.svg.classList.remove("is-3d"); if (this.sim) this.draw(); }
   // 느린 기기에서는 움직이는 동안만 해상도를 낮추고, 멈추면 선명하게 한 번 더 그린다.

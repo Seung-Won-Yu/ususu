@@ -64,16 +64,24 @@ export const askLine = (from, phone) => `${from.ko}에서 ${to(phone.ko)} 바꾸
 export const headline = (items) => (noTalk(items) ? ["카톡이", "안 깔립니다"] : [`${falls(items).length}가지가`, "안 따라옵니다"]);
 export const sentence = (from, phone, items) => `${askLine(from, phone)} ${headline(items).join(" ")}`;
 // 제목 아래 두 문장. 왜 그런지, 그리고 GenRank에서 센 AI의 답은 어땠는지만 말한다. 자세한 안내는 아래 목록이 맡는다.
+// GenRank.com 질문을 부르는 짧은 이름. 편수를 말할 때 어느 질문의 답인지 함께 적는다.
+export const NICK = { "electronics-phones-best-general-4": "효도폰", "electronics-phones-best-general-2": "가성비 폰", "electronics-phones-best-general-3": "카메라 좋은 폰", "electronics-phones-best-general-5": "폴더블폰", "smartphones-available-today-ko": "가장 좋은 스마트폰" };
+export const nick = (slug) => NICK[slug] ?? "휴대폰";
+
 export function lead(phone, items, { weeks }) {
-  const b = phone.best, seen = b ? `AI 답 ${num(b.answers)}편 중 ${num(b.n)}편이 이 폰을 ${b.text.endsWith("?") ? "꼽았습니다" : "권했습니다"}.` : `최근 ${weeks}주 답에서는 AI가 권하지 않은 폰입니다.`;
-  // 새 주의 답을 아직 읽지 않았으면 읽은 것만으로 센다.
-  const can = b?.can ? `${b.read < b.n ? `원문을 읽은 ${num(b.read)}편 가운데 ${num(b.can)}편은` : b.can === b.n ? "모두" : `그중 ${num(b.can)}편은`} 카톡도 된다고 했습니다.` : "";
-  if (noTalk(items)) return [`안드로이드 ${phone.os} 폰이고, 카톡은 안드로이드 ${TALK}부터 됩니다.`, `${can ? "그런데 " : ""}${seen}`, can].filter(Boolean);
-  // 안 따라오는 것 가운데 이 질문의 답이 한 번도 말하지 않은 것
-  const mute = falls(items).filter((i) => b?.unsaid?.[i.id] === 0).map((i) => i.short ?? i.label);
+  const b = phone.best, seen = b ? `${obj(nick(b.slug))} 물은 AI 답 ${num(b.answers)}편 중 ${num(b.n)}편이 이 폰을 ${b.text.endsWith("?") ? "꼽았습니다" : "권했습니다"}.` : phone.any ? "모델을 고르면 AI가 몇 편에서 권했는지도 보입니다." : `최근 ${weeks}주 답에서는 AI가 권하지 않은 폰입니다.`;
+  if (noTalk(items)) {
+    // “카톡 된다”는 답이 몇 주째 이어지는지. 한 주뿐이거나 끊겼으면 편수로 말한다. 새 주의 답을 아직 읽지 않았으면 읽은 것만으로 센다.
+    const why = `안드로이드 ${phone.os} 폰이고, 카톡은 안드로이드 ${TALK}부터 됩니다.`, run = b?.run?.n ?? 0;
+    if (run > 1) return [why, b.read < b.n ? `그런데 카톡도 된다는 AI 답이 ${kday(b.run.till).split("(")[0]} 주까지 ${run}주 내리 나왔습니다.` : `그런데 카톡도 된다는 AI 답이 ${run}주째 나오고 있습니다.`];
+    return [why, `${b?.can ? "그런데 " : ""}${seen}`, b?.can ? `${b.read < b.n ? `원문을 읽은 ${num(b.read)}편 가운데 ${num(b.can)}편은` : b.can === b.n ? "모두" : `그중 ${num(b.can)}편은`} 카톡도 된다고 했습니다.` : ""].filter(Boolean);
+  }
+  // 안 따라오는 것 가운데, 이 폰을 권한 답이 한 번도 챙기라고 하지 않은 것
+  // 원문을 아직 읽지 않은 답이 섞여 있으면 읽은 것만으로 말하고, 하나도 읽지 않았으면 말하지 않는다.
+  const c = b?.care, mute = c?.of ? falls(items).filter((i) => c[i.id] === 0).map((i) => i.short ?? i.label) : [];
   // 카톡이 옮겨지는 것은 두 폰의 버전이 맞을 때뿐이라, 이 조건만은 첫 화면에서 빼지 않는다.
   const only = items.some((i) => i.id === "talk" && i.s === "stay" && phone.kind === "galaxy") ? "카톡은 두 폰 모두 안드로이드 12 이상일 때만 따라옵니다." : "";
-  return [seen, mute.length ? `${obj(mute.join(", "))} 말한 답은 한 편도 없었습니다.` : "", only].filter(Boolean);
+  return [seen, mute.length ? `${c.of < b.n ? `원문을 읽은 ${num(c.of)}편` : "그"} 가운데 ${obj(mute.join(", "))} 챙기라고 한 답은 한 편도 없었습니다.` : "", only].filter(Boolean);
 }
 
 // AI에게 물을 때 덧붙일 말. 답에 늘 빠져 있던 것, 곧 지금 쓰는 폰과 옮겨야 할 것을 채운다.
@@ -125,7 +133,7 @@ export function memo(from, phone, items, { day, backed, done = [], link }) {
 export const stale = (weeks, today) => isDay(today) && plus(weeks[0], 9) < today;
 
 // 받은 AI 답을 붙여 넣으면 그 안에서 폰 이름을 찾는다. 긴 이름부터 찾아 “A17”이 “A17 LTE”를 두 번 세지 않게 한다.
-const plain = (s) => s.toLowerCase().replace(/\b(5g|lte|4g)\b/g, " ").replace(/galaxy/g, "갤럭시").replace(/iphone/g, "아이폰").replace(/pro/g, "프로").replace(/max/g, "맥스").replace(/ultra/g, "울트라").replace(/fold(?!er)/g, "폴드").replace(/folder/g, "폴더").replace(/flip/g, "플립").replace(/[\s\-_*()]/g, "");
+export const plain = (s) => s.toLowerCase().replace(/\b(5g|lte|4g)\b/g, " ").replace(/galaxy/g, "갤럭시").replace(/iphone/g, "아이폰").replace(/pro/g, "프로").replace(/max/g, "맥스").replace(/ultra/g, "울트라").replace(/fold(?!er)/g, "폴드").replace(/folder/g, "폴더").replace(/flip/g, "플립").replace(/[\s\-_*()]/g, "");
 export function findPhones(text, phones) {
   let t = plain(text); const out = [];
   const names = phones.flatMap((p) => { const n = plain(p.ko); return [[n, p], ...(n.startsWith("갤럭시") && /\d/.test(n) && p.id !== "galaxy-folder2" ? [[n.slice(3), p]] : [])]; }).sort((a, b) => b[0].length - a[0].length);

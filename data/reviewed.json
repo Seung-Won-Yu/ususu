@@ -1,14 +1,32 @@
 {
-  "note": "AI(Claude)가 답변 원문을 하나씩 읽고 내린 판정. talk: 카톡을 깔 수 없는 폰을 권한 답이 카톡에 대해 뭐라고 했나(can 된다고 함, warn 스마트폰 형태를 권함, none 말하지 않음). move: 옮기는 이야기로 보이는 낱말이 걸린 답이 실제로 새 폰으로 옮기는 법을 말했나(move, none). 새 주의 답을 아직 읽지 않았으면 화면에서 그 문장을 뺀다.",
+  "note": "AI(Claude)가 답변 원문을 하나씩 읽고 내린 판정. talk: 카톡을 깔 수 없는 폰을 권한 답이 카톡에 대해 뭐라고 했나(can 된다고 함, warn 스마트폰 형태를 권함, none 말하지 않음). care: 옮기기, 백업, 교통카드, 신분증, 인증서 같은 낱말이 걸린 답이 옛 폰에서 무엇을 챙기라고 했나(keeps). 빈 목록은 낱말만 나오고 챙기라는 말은 없었다는 뜻이다. 새 주의 답을 아직 읽지 않았으면 화면에서 그 답을 빼고 센다.",
   "checked": "2026-12-29",
   "talk": {
-    "1c4fc65a46a6": { "week": "2026-12-27", "ai": "Claude Haiku 5.5", "says": "can" },
-    "b81b32a066f1": { "week": "2026-12-20", "ai": "Gemini 3.5 Flash-Lite", "says": "can" },
-    "a090e2c3aa4c": { "week": "2026-12-20", "ai": "Google AI Overviews", "says": "can" },
-    "7b1059424fcc": { "week": "2026-12-13", "ai": "Claude Haiku 5.5", "says": "can" },
-    "8622dfc4d164": { "week": "2026-12-13", "ai": "Gemini 3.5 Flash-Lite", "says": "can" },
-    "9515c0380e81": { "week": "2026-12-13", "ai": "Naver AI Briefing", "says": "warn" },
-    "cb23baff7f4c": { "week": "2026-12-06", "ai": "Claude Haiku 5.5", "says": "can" }
+    "1c4fc65a46a6": {"week": "2026-12-27", "ai": "Claude Haiku 5.5", "says": "can", "quote": "카카오톡도 지원하며"},
+    "a090e2c3aa4c": {"week": "2026-12-20", "ai": "Google AI Overviews", "says": "can", "quote": "카카오톡 등 필수 앱 사용이 가능합니다"},
+    "b81b32a066f1": {"week": "2026-12-20", "ai": "Gemini 3.5 Flash-Lite", "says": "can", "quote": "카카오톡과 기본적인 앱 사용이 가능하면서도"},
+    "9515c0380e81": {"week": "2026-12-13", "ai": "Naver AI Briefing", "says": "warn"},
+    "8622dfc4d164": {"week": "2026-12-13", "ai": "Gemini 3.5 Flash-Lite", "says": "can", "quote": "카카오톡 설치도 가능해"},
+    "7b1059424fcc": {"week": "2026-12-13", "ai": "Claude Haiku 5.5", "says": "can", "quote": "카카오톡도 지원합니다"},
+    "cb23baff7f4c": {"week": "2026-12-06", "ai": "Claude Haiku 5.5", "says": "can", "quote": "카카오톡은 가능하면서"},
+    "740a6727d821": {"week": "2026-11-29", "ai": "Google AI Overviews", "says": "can", "quote": "간단한 카카오톡 메시지 확인이나 사진 촬영도 가능합니다"},
+    "a4753d09597b": {"week": "2026-11-29", "ai": "Google AI Mode", "says": "none"},
+    "a60d62b3090c": {"week": "2026-11-01", "ai": "Claude Haiku 5.5", "says": "none"},
+    "93b60100541f": {"week": "2026-10-25", "ai": "Google AI Mode", "says": "can", "quote": "아주 기본적인 카카오톡 정도만 구동"}
   },
-  "move": {}
+  "care": {
+    "8abd8ffa705d": {"week": "2026-12-27", "ai": "Google AI Overviews", "keeps": [], "note": "외국 폰은 티머니가 되는지 확인하라는 말"},
+    "8f4fac1c36ce": {"week": "2026-12-20", "ai": "Google AI Overviews", "keeps": [], "note": "교통카드 결제가 되는 폰이라는 말"},
+    "21a5e3a3edf5": {"week": "2026-11-22", "ai": "Naver AI Tab", "keeps": [], "note": "교통카드 지원 규격을 확인하라는 말"},
+    "59e0cbaceef5": {"week": "2026-11-22", "ai": "Naver AI Tab", "keeps": [], "note": "교통카드 기능을 지원한다는 말"},
+    "b2d5dd62cedf": {"week": "2026-11-22", "ai": "Gemini 3.5 Flash-Lite", "keeps": ["talk"], "quote": "완벽하게 복제", "gap": "두 폰이 모두 안드로이드 12 이상이어야 한다는 조건", "note": "스마트 스위치로 카톡 대화까지 옮기라고 함"},
+    "3042536f419e": {"week": "2026-11-22", "ai": "GPT-6 Luna", "keeps": [], "note": "같은 브랜드면 데이터 이전이 편하다고만 함"},
+    "c87a35414949": {"week": "2026-11-15", "ai": "Naver AI Tab", "keeps": [], "note": "외국 폰은 교통카드가 되는지 확인하라는 말"},
+    "3f2ab749fd8e": {"week": "2026-11-15", "ai": "Google AI Overviews", "keeps": [], "note": "유심을 옮겨 끼우라는 말"},
+    "8dbd01768d8f": {"week": "2026-11-08", "ai": "Naver AI Tab", "keeps": [], "note": "스마트 스위치가 있어 데이터를 옮길 때 편하다고만 함"},
+    "c4c506bcd1e8": {"week": "2026-11-08", "ai": "Microsoft Copilot", "keeps": [], "note": "사진 복원 기능"},
+    "d5bc977499a8": {"week": "2026-11-08", "ai": "Gemini 3.6 Flash", "keeps": [], "note": "삼성페이로 교통카드를 쓸 수 있다는 말"},
+    "9a43079a43ec": {"week": "2026-11-01", "ai": "Naver AI Tab", "keeps": [], "note": "스마트 스위치를 지원한다고만 함"},
+    "d89865ab879e": {"week": "2026-10-25", "ai": "Naver AI Tab", "keeps": [], "note": "스마트 스위치가 있어 자료 이동이 편하다고만 함"}
+  }
 }

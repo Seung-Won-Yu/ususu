@@ -1,9 +1,9 @@
 // 공유할 때 보이는 그림(og/*.jpg)을 사이트와 같은 장면과 스타일로 Chrome에서 그린다. macOS에서 돌린다(sips로 JPEG를 만든다).
-// 편수가 바뀌면 틀린 그림이 되므로 숫자는 넣지 않는다. 새로 나온 폰처럼 그림이 없는 쪽은 build-site가 종류별 그림이나 첫 화면 그림을 쓴다.
+// 매주 바뀌는 편수는 그림에 넣지 않는다. 틀린 그림이 되기 때문이다. 새로 나온 폰처럼 그림이 없는 쪽은 build-site가 종류별 그림이나 첫 화면 그림을 쓴다.
 import { createServer } from "node:http"; import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os"; import { join } from "node:path"; import { fileURLToPath } from "node:url";
 import { execFile } from "node:child_process"; import { promisify } from "node:util";
-import { FROMS, askLine, follow, headline } from "../src/rules.js"; import { still } from "../src/scene.js";
+import { FROMS, askLine, follow, headline, noTalk } from "../src/rules.js"; import { BRANDS } from "../src/brands.js"; import { still } from "../src/scene.js";
 const run = promisify(execFile), CHROME = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", src = fileURLToPath(new URL("../src/", import.meta.url)), TYPE = { css: "text/css", js: "text/javascript", webp: "image/webp" };
 const gr = JSON.parse(await readFile(new URL("../data/genrank.json", import.meta.url), "utf8")), out = fileURLToPath(new URL("../og/", import.meta.url));
 const FALL = '<span class="fall"><i>우</i><i>수</i><i>수</i></span>', byId = Object.fromEntries(gr.phones.map((p) => [p.id, p])), from = FROMS[0];
@@ -14,8 +14,11 @@ body{position:relative;width:1200px;height:630px;overflow:hidden;background:var(
 const studio = new Studio(canvas); if (!studio.ok) throw new Error("WebGL2를 쓸 수 없습니다."); new Stage(document.querySelector("svg.scene"), { calm: true, studio }).load(${JSON.stringify({ from, phone, items: follow(from.id, phone), done: [] })}, { still: true });</script>`;
 const one = (p) => html(p, headline(follow(from.id, p))), kind = (id, ko, k) => { const p = { id, ko, kind: k }; return html(p, headline(follow(from.id, p))); };
 const jobs = [
-  ["home", one(byId["galaxy-folder2"] ?? gr.phones[0])], ...["galaxy-folder2", "style-folder2"].filter((id) => byId[id]).map((id) => [`phone-${id}`, one(byId[id])]),
+  ["home", one(byId["galaxy-folder2"] ?? gr.phones[0])], ...gr.phones.filter((p) => p.kind !== "button" && (p.answers >= 3 || p.talk || p.keep)).map((p) => [`phone-${p.id}`, one(p)]),
   ["kind-galaxy", kind("g", "새 갤럭시", "galaxy")], ["kind-iphone", kind("i", "아이폰", "iphone")], ["kind-android", kind("a", "다른 안드로이드", "android")],
+  ["phones", html(gr.phones[0], ["폰마다", "안 따라오는 것"], "AI가 권한 폰을 이름으로 찾아보세요")], ["weeks", html(gr.phones[1], ["이번 주", "바뀐", "AI 추천"], "AI가 권한 폰을 매주 다시 셉니다")],
+  ...(byId["style-folder2"] ? [["folder-phones", html(byId["galaxy-folder2"], ["버튼", "폴더폰도", "카톡 되나요"], "되는 폰과 안 되는 폰이 갈립니다")]] : []),
+  ...BRANDS.map((b) => [b, gr.phones.find((p) => p.kind !== "button" && b.test(p) && !noTalk(follow(from.id, p)))]).filter(([, p]) => p).map(([b, p]) => [`brand-${b.id}`, html(p, b.ko.length > 2 ? [b.ko, "폰으로", "바꾸면"] : [`${b.ko} 폰으로`, "바꾸면", "떨어지는 것"], b.ko.length > 2 ? "떨어지는 것을 모아 봤습니다" : "AI가 권한 폰을 모아 봤습니다")]),
   ...gr.questions.map((q, i) => [`q-${q.slug}`, html(byId[Object.keys(q.phones).find((id) => byId[id].talk === "no") ?? Object.keys(q.phones)[0]], [["효도폰", "바꾸면", "떨어지는 것"], ["가성비 폰", "바꾸면", "떨어지는 것"], ["카메라 폰", "바꾸면", "떨어지는 것"], ["폴더블폰", "바꾸면", "떨어지는 것"], ["새 폰으로", "바꾸면", "떨어지는 것"]][i], "AI가 권한 폰을 모아 봤습니다")]),
 ];
 const server = createServer(async (q, r) => { const name = q.url.slice(1), job = jobs.find(([id]) => id === name); if (job) return r.writeHead(200, { "content-type": "text/html" }).end(job[1]); const b = await readFile(join(src, name)).catch(() => null); r.writeHead(b ? 200 : 404, { "content-type": TYPE[name.split(".").pop()] ?? "text/plain" }).end(b ?? ""); });
@@ -24,6 +27,6 @@ await mkdir(out, { recursive: true }); const tmp = await mkdtemp(join(tmpdir(), 
 await Promise.all(Array.from({ length: 3 }, async (_, n) => {
   for (let job; (job = queue.shift()); ) { const [id] = job, png = join(tmp, `${id}.png`);
     await run(CHROME, ["--headless=new", "--hide-scrollbars", `--user-data-dir=${join(tmp, `chrome-${n}`)}`, "--virtual-time-budget=6000", "--window-size=1200,630", `--screenshot=${png}`, `http://127.0.0.1:${server.address().port}/${id}`], { timeout: 60000 });
-    await run("sips", ["-s", "format", "jpeg", "-s", "formatOptions", "86", png, "--out", join(out, `${id}.jpg`)]); }
+    await run("sips", ["-s", "format", "jpeg", "-s", "formatOptions", "80", png, "--out", join(out, `${id}.jpg`)]); }
 }));
 server.close(); await rm(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); console.log(`${total}장을 그렸습니다.`);

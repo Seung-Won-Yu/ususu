@@ -2,7 +2,10 @@ import data from "./data.js";
 import { Stage } from "./scene.js";
 import { Studio } from "./studio.js";
 import * as V from "./view.js";
-import { alarms, askLine, calendar, findPhones, isDay, memo, needsBackup, settledDone, stale, to } from "./rules.js";
+import { alarms, askLine, calendar, findPhones, isDay, memo, needsBackup, plain, sentence, settledDone, stale, to } from "./rules.js";
+import { fromPicker, phonePicker, sender } from "./sheet.js";
+import { NOTICE } from "./notice.js";
+import { speak } from "./things.js";
 const $ = (s, el = document) => el.querySelector(s), all = (s) => [...document.querySelectorAll(s)], rel = document.body.dataset.rel, own = document.body.dataset.phone;
 const today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 // 챙긴 것과 날짜는 이 브라우저에만 남긴다. 저장이 막혀 있어도 화면은 그대로 쓸 수 있다.
@@ -17,11 +20,11 @@ function open3d(hero) {
 function tool() {
   const hero = $("[data-hero]"); if (!hero) return;
   const asked = new URLSearchParams(location.search), svg = $("svg.scene", hero), studio = open3d(hero), stage = new Stage(svg, { calm, studio });
-  let S = V.state(data, asked.get("from") ?? box.get("from"), own || asked.get("to")), day = box.get("day", ""), backed = "", noted = ""; if (!isDay(day)) day = "";
-  const key = (k = "done") => `${k}.${S.from.id}.${S.phone.id}`, link = () => new URL(`${V.hrefOf(rel, S.phone)}${S.phone.page ? "?" : "&"}from=${S.from.id}`, location.href).href;
+  // 지난번에 고른 폰으로 연다. 주소에 폰이 적혀 있으면 그것이 먼저다.
+  let S = V.state(data, asked.get("from") ?? box.get("from"), own || (asked.get("to") ?? box.get("to"))), day = box.get("day", ""), backed = "", noted = "", missing = S.miss && asked.has("to"), lost = S.miss && !missing && !!box.get("to"); if (!isDay(day)) day = "";
+  const key = (k = "done") => `${k}.${S.from.id}.${S.phone.id}`, hrefFrom = (p, from) => `${V.hrefOf(rel, p)}${p.page ? "?" : "&"}from=${from}`, link = () => new URL(hrefFrom(S.phone, S.from.id), location.href).href;
   const words = () => {
-    $("[data-pick=from]").textContent = S.from.ko; $("[data-pick=to]").textContent = S.phone.ko; $("select[name=from]").value = S.from.id;
-    const sel = $("select[name=to]"); if (![...sel.options].some((o) => o.value === S.phone.id)) sel.add(new Option(S.phone.ko, S.phone.id)); sel.value = S.phone.id;
+    $("[data-pick=from]").textContent = S.from.ko; $("[data-pick=to]").textContent = S.phone.ko;
     $("[data-ro]").textContent = to(S.phone.ko).slice(S.phone.ko.length); $("[data-full]").textContent = askLine(S.from, S.phone);
     $("[data-h1]").innerHTML = V.h1(S); $("[data-lead]").innerHTML = V.leadHtml(S); $("[data-source]").innerHTML = V.sourceHtml(S, today);
   };
@@ -29,10 +32,11 @@ function tool() {
   // 적어 둔 백업 날짜는 체크를 껐다 켜도 저절로 늦춰지지 않는다. 늦춰지면 이미 지워진 백업을 믿게 된다.
   const settle = () => { S.backed = noted; backed = S.marks.includes("talk") && needsBackup(S.items) ? noted : ""; S.done = settledDone(S.items, S.marks, day, backed); };
   const slots = () => { for (const li of all("[data-slot]")) { const i = S.items.find((x) => x.id === li.dataset.slot); li.className = i.s === "stay" || S.done.includes(i.id) ? "is-in" : i.s === "never" ? "is-no" : ""; } $("[data-mini]").textContent = S.phone.ko; $(".mini").classList.toggle("is-flip", !!S.phone.flip); };
-  const list = () => { slots(); $("[data-list]").innerHTML = V.listHtml(S, today); $("[data-day]").innerHTML = V.dayHtml(S, day, today, backed); };
+  const bar = () => { const tasks = V.todo(S.items), left = tasks.filter((i) => !S.done.includes(i.id)).length; $("[data-bar]").innerHTML = `<span aria-hidden="true">${tasks.map((i) => `<i${S.done.includes(i.id) ? ' class="is-in"' : ""}></i>`).join("")}</span><b>${left ? `${left}가지 남음` : "모두 챙겼습니다"}</b>`; };
+  const list = () => { slots(); bar(); $("[data-list]").innerHTML = V.listHtml(S, today); $("[data-day]").innerHTML = V.dayHtml(S, day, today, backed); };
   const rest = () => { const proof = $("[data-proof]"), other = $("[data-others]"); if (proof) proof.innerHTML = V.proofHtml(S); if (other) other.innerHTML = V.others(S, rel); };
   function go(from, phone, { play = true, note = true } = {}) {
-    S = V.state(data, from, phone); const kept = box.get(key(), []); S.marks = Array.isArray(kept) ? kept.filter((id) => S.items.some((i) => i.id === id && i.save)) : []; noted = box.get(key("backed"), ""); if (!isDay(noted) || noted > today) noted = ""; settle(); S.rel = rel; box.set("from", S.from.id);
+    S = V.state(data, from, phone); const kept = box.get(key(), []); S.marks = Array.isArray(kept) ? kept.filter((id) => S.items.some((i) => i.id === id && i.save)) : []; noted = box.get(key("backed"), ""); if (!isDay(noted) || noted > today) noted = ""; settle(); S.rel = rel; box.set("from", S.from.id); if (note || own) box.set("to", S.phone.id);
     const ask = $("[data-ask]"); if (ask) ask.textContent = V.question(S.from);
     words(); list(); rest(); stage.rest(); stage.load(S, { still: !play });
     if (note && !own) history.replaceState(null, "", `${location.pathname}?from=${S.from.id}&to=${S.phone.id}`);
@@ -40,14 +44,24 @@ function tool() {
   }
   go(S.from.id, S.phone.id, { note: false });
 
-  hero.addEventListener("change", (e) => {
-    if (e.target.name === "from") go(e.target.value, S.phone.id);
-    if (e.target.name === "to") { if (own) location.href = V.hrefOf(rel, data.phones.find((p) => p.id === e.target.value)) + `?from=${S.from.id}`; else go(S.from.id, e.target.value); }
-  });
-  // 홈에서는 다른 폰을 눌러도 쪽을 옮기지 않고 그 자리에서 다시 쏟는다.
-  document.addEventListener("click", (e) => { const a = e.target.closest?.("[data-to]"); if (!a || own || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" }); go(S.from.id, a.dataset.to); $("select[name=to]").focus({ preventScroll: true }); });
-  document.addEventListener("click", (e) => { const b = e.target.closest?.("[data-from]"); if (!b) return; scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" }); go(b.dataset.from, S.phone.id); $("select[name=from]").focus({ preventScroll: true }); });
-  const count = () => { const tasks = V.todo(S.items); $("[data-left]").textContent = V.leftText(tasks.length, tasks.filter((i) => !S.done.includes(i.id)).length); slots(); };
+  const kept = $("[data-kept]"), notice = (html) => { kept.className = html ? "kept is-said" : "kept"; kept.innerHTML = html; };
+  if (missing) notice(NOTICE.missing(S.phone));
+  addEventListener("offline", () => notice(NOTICE.offline())); addEventListener("online", () => notice(""));
+
+  // 다시 온 사람에게는 남은 날짜나, 그사이 바뀐 답을 맨 위에서 먼저 말한다(자리는 boot.js가 미리 비워 둔다).
+  const seen = box.get("seen", null), week = data.weeks[0], was = seen?.on === today ? seen.was : seen?.week;
+  if (seen && document.documentElement.classList.contains("was")) $("[data-back]").innerHTML = V.backHtml(S, { was, day, today, rel, lost });
+  box.set("seen", { week, was: was ?? week, on: today });
+
+  // 고르는 창. 폰마다 쪽이 있으면 그 쪽으로 가고, 첫 화면에서는 그 자리에서 다시 쏟는다.
+  const swap = (id) => { notice(""); const p = V.ANY.find((x) => x.id === id) ?? data.phones.find((x) => x.id === id); if (own) location.href = hrefFrom(p, S.from.id); else top(() => go(S.from.id, id)); };
+  const top = (then) => { scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" }); then(); };
+  const openTo = phonePicker(data, swap), openFrom = fromPicker((id) => top(() => go(id, S.phone.id)));
+  document.addEventListener("click", (e) => { const b = e.target.closest?.("[data-open]"); if (b) b.dataset.open === "from" ? openFrom(S.from.id) : openTo(S.phone.id, S.from.id); });
+  // 첫 화면에서는 다른 폰을 눌러도 쪽을 옮기지 않고 그 자리에서 다시 쏟는다.
+  document.addEventListener("click", (e) => { const a = e.target.closest?.("[data-to]"); if (!a || own || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); swap(a.dataset.to); $("[data-open=to]").focus({ preventScroll: true }); });
+  document.addEventListener("click", (e) => { const b = e.target.closest?.("[data-from]"); if (!b) return; top(() => go(b.dataset.from, S.phone.id)); $("[data-open=from]").focus({ preventScroll: true }); });
+  const count = () => { const tasks = V.todo(S.items); $("[data-left]").textContent = V.leftText(tasks.length, tasks.filter((i) => !S.done.includes(i.id)).length); slots(); bar(); };
   const note = (d) => { noted = d; box.set(key("backed"), noted); };
   $("[data-list]").addEventListener("change", (e) => {
     if (e.target.name === "backed") {
@@ -62,13 +76,12 @@ function tool() {
   });
 
   // 새 폰 받는 날
-  const date = $(".when input"); date.value = day; const when = () => { day = date.value; box.set("day", day); const was = S.done.includes("talk"); settle(); list(); if (S.done.includes("talk") !== was) stage.keep("talk", !was); }; date.addEventListener("change", when);
+  const date = $(".when input"); date.value = day; const when = () => { day = isDay(date.value) ? date.value : ""; box.set("day", day); const was = S.done.includes("talk"); settle(); list(); if (S.done.includes("talk") !== was) stage.keep("talk", !was); }; date.addEventListener("change", when);
   const said = $("[data-said]"), tell = (t) => { said.textContent = ""; requestAnimationFrame(() => (said.textContent = t)); };
-  $("[data-send]").addEventListener("click", async () => {
-    const text = memo(S.from, S.phone, S.items, { day, backed, done: S.done, link: link() });
-    if (navigator.share && matchMedia("(pointer: coarse)").matches) { try { await navigator.share({ text }); } catch (e) { if (e.name !== "AbortError") tell("보내기 창을 열지 못했습니다. 다시 눌러 주세요."); } return; }
-    try { await navigator.clipboard.writeText(text); tell("복사했습니다. 가족 대화방에 붙여 넣으세요."); } catch { const area = $("[data-memo]"); area.hidden = false; area.value = text; area.focus(); area.select(); tell("자동으로 복사하지 못했습니다. 아래 글을 직접 복사하세요."); }
-  });
+  // 떨어지는 말풍선에 넣을 말. 장면과 보내는 그림에 함께 들어간다.
+  const say = (line) => { speak(line); box.set("say", line); stage.say(); }, line = box.get("say", ""); if (typeof line === "string" && line) { speak(line.slice(0, 14)); stage.say(); }
+  const send = sender({ state: () => S, message: () => box.get("say", ""), onSay: say, link, title: (S) => sentence(S.from, S.phone, S.items), memo: () => memo(S.from, S.phone, S.items, { day, backed, done: S.done, link: link() }), tiles: new URL(`${rel}assets/pictures/tiles.webp`, location.href).href });
+  for (const b of all("[data-send]")) b.addEventListener("click", send);
   $("[data-cal]").addEventListener("click", () => {
     if (!day) { date.focus(); date.showPicker?.(); tell("새 폰 받는 날을 먼저 고르세요."); return; }
     const on = alarms(S.items, { day, backed }).map((x) => (x.id === "eve" ? "전날 밤" : "카톡 백업이 지워지기 전날")), late = day > today && !on.includes("전날 밤") ? "지금이 전날 밤이니 알림을 기다리지 말고 챙기세요." : ""; if (!on.length) { tell(late || "넣을 알림이 없습니다. 고른 날짜가 이미 지났습니다."); return; }
@@ -99,7 +112,7 @@ function paste() {
   const look = () => {
     const text = area.value.trim(); if (!text) { out.innerHTML = ""; return; }
     const from = V.FROMS.find((f) => f.id === box.get("from")) ?? V.FROMS[0], found = findPhones(text, data.phones);
-    out.innerHTML = found.length ? `<p><b>폰 ${found.length}종을 찾았습니다.</b> ${from.ko}에서 바꿀 때입니다. ${V.baseNote(from)}</p>${V.rowsHtml(found.map((p) => ({ p })), null, from, rel)}` : "<p>아는 폰 이름을 찾지 못했습니다. “갤럭시 A17”처럼 모델 이름이 든 부분을 붙여 넣어 주세요.</p>";
+    out.innerHTML = found.length ? `<p><b>폰 ${found.length}종을 찾았습니다.</b> ${from.ko}에서 바꿀 때입니다. ${V.baseNote(from)}</p>${V.rowsHtml(found.map((p) => ({ p })), null, from, rel)}` : `<p class="empty">${NOTICE.unread()}</p>`;
   };
   area.addEventListener("input", () => { clearTimeout(wait); wait = setTimeout(look, 250); });
   $("[data-askcopy]").addEventListener("click", async () => { const told = $("[data-asked]"), text = $("[data-ask]"); told.textContent = ""; try { await navigator.clipboard.writeText(text.textContent); told.textContent = "복사했습니다. 쓰시는 AI에 붙여 넣으세요."; } catch { getSelection().selectAllChildren(text); told.textContent = "자동으로 복사하지 못했습니다. 위 글을 직접 복사하세요."; } });
@@ -108,7 +121,13 @@ function paste() {
   sample.addEventListener("click", () => { const on = area.value === text; area.value = on ? "" : text; look(); hint(); if (on) area.focus(); });
   area.addEventListener("input", hint); area.value = text; look(); hint();
 }
+// 폰 찾기 쪽. 이름을 적으면 맞는 폰만 남기고, 없으면 무엇을 할 수 있는지 말한다.
+function finder() {
+  const field = $("[data-find]"); if (!field) return; const items = all("[data-name]"), none = $("[data-none]");
+  const look = () => { const word = plain(field.value); let n = 0; for (const li of items) { li.hidden = !plain(li.dataset.name).includes(word); n += !li.hidden; } for (const s of all("[data-kind]")) s.hidden = ![...s.querySelectorAll("[data-name]")].some((li) => !li.hidden); none.hidden = n > 0; if (!n) $("p", none).innerHTML = NOTICE.none(field.value, data); };
+  field.addEventListener("input", look); if (field.value) look();
+}
 // 숫자가 묵었으면 쪽마다 측정한 주 옆에 적는다.
 if (stale(data.weeks, today)) for (const e of all("[data-stale]")) e.textContent = V.OLD;
 document.documentElement.dataset.on = ""; const wait = $("[data-wait]"); if (wait) { wait.className = "kept"; wait.textContent = ""; delete wait.dataset.wait; }
-tool(); paste();
+tool(); paste(); finder();

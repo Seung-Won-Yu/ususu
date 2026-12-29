@@ -1,14 +1,13 @@
-// GenRank.com API에서 휴대폰 질문 다섯 개의 최근 4주 답변을 받아 data/raw 에 저장한다.
+// GenRank.com API에서 휴대폰 질문 다섯 개의 최근 10주 답변을 받아 data/raw 에 저장한다.
 // 키는 환경 변수 GENRANK_API_KEY 에서만 읽는다. data/raw 는 저장소에 올리지 않는다.
 import { mkdir, readFile, writeFile, access } from "node:fs/promises";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SLUGS } from "./build-data.mjs";
+import { SLUGS, WEEKS } from "./build-data.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const RAW = join(ROOT, "data", "raw");
 const BASE = "https://www.genrank.com/api/v2";
-const WEEKS = 4;
 const KEY = process.env.GENRANK_API_KEY;
 if (!KEY) {
   console.error("GENRANK_API_KEY 환경 변수가 없습니다. https://www.genrank.com/api-key 에서 받을 수 있습니다.");
@@ -56,7 +55,7 @@ async function cached(file, load) {
   return data;
 }
 
-const { runs } = await api("/runs", { scope: "national", weeks: "8" });
+const { runs } = await api("/runs", { scope: "national", weeks: String(WEEKS + 2) });
 const weeks = [...new Set(runs.filter((r) => r.status === "completed").map((r) => r.week_start))].sort().reverse().slice(0, WEEKS);
 const latest = weeks[0];
 
