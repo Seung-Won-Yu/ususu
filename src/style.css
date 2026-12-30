@@ -120,6 +120,8 @@ html:not(.js) .pick { border-color: transparent; pointer-events: none; } html:no
 .again.is-send { display: inline-flex; align-items: center; gap: 0.5rem; } .again svg { width: 1.125rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 html:not(.js) :is(.again, .when, .paste, #paste, .bar, .find, [data-sync]) { display: none; }
 .tip { position: absolute; inset-block-start: 1rem; inset-inline-end: 0; max-width: 9.5rem; font-weight: 700; line-height: 1.4; text-align: end; }
+/* 기울이라고 안내하는 동안에는 같은 자리의 폰 이름을 숨긴다 */
+:has(> .tip:not(:empty)) .label { visibility: hidden; }
 /* 좁은 화면에서는 장면 바로 아래가 다음으로 가는 단추다. */
 .floor { display: none; position: relative; align-items: center; justify-content: center; gap: 0.5rem; min-height: 3.5rem; background: var(--deep); color: #fff; font-weight: 600; text-decoration: none; }
 .floor svg { width: 0.75rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
