@@ -21,9 +21,14 @@ function tool() {
   const hero = $("[data-hero]"); if (!hero) return;
   const asked = new URLSearchParams(location.search), svg = $("svg.scene", hero), studio = open3d(hero), stage = new Stage(svg, { calm, studio });
   // 지난번에 고른 폰으로 연다. 주소에 폰이 적혀 있으면 그것이 먼저다.
-  let S = V.state(data, asked.get("from") ?? box.get("from"), own || (asked.get("to") ?? box.get("to"))), day = box.get("day", ""), backed = "", noted = "", missing = S.miss && asked.has("to"), lost = S.miss && !missing && !!box.get("to"); if (!isDay(day)) day = "";
+  // AI가 적혀 있으면 그 AI가 권한 폰으로 연다. 처음 온 사람에게는 data.ai의 답을 보여 준다.
+  const mine = document.body.dataset.pick, wish = asked.get("ai"), told = wish && V.pickOf(data, wish)?.phone.id, want = own || told || (asked.get("to") ?? box.get("to"));
+  let S = V.state(data, asked.get("from") ?? box.get("from"), want, [], mine || (told && wish) || box.get("ai") || (want ? "" : data.ai)), day = box.get("day", ""), backed = "", noted = "", missing = S.miss && asked.has("to"), lost = S.miss && !missing && !!box.get("to"); if (!isDay(day)) day = "";
   const key = (k = "done") => `${k}.${S.from.id}.${S.phone.id}`, hrefFrom = (p, from) => `${V.hrefOf(rel, p)}${p.page ? "?" : "&"}from=${from}`, link = () => new URL(hrefFrom(S.phone, S.from.id), location.href).href;
+  // AI 줄에서 지금 보고 있는 답을 표시한다. 좁은 화면에서는 그 칸이 보이게 줄을 민다.
+  const tabs = () => { for (const a of all("[data-ai]")) { const on = S.pick?.ai.id === a.dataset.ai; a.toggleAttribute("aria-current", on); if (on) { a.setAttribute("aria-current", "true"); const row = a.closest("ul"), li = a.parentElement; if (row.scrollWidth > row.clientWidth) row.scrollTo({ left: li.offsetLeft - (row.clientWidth - li.offsetWidth) / 2, behavior: calm || !S.moved ? "auto" : "smooth" }); } a.href = `${rel}ai/${a.dataset.ai}/?from=${S.from.id}`; } };
   const words = () => {
+    tabs();
     $("[data-pick=from]").textContent = S.from.ko; $("[data-pick=to]").textContent = S.phone.ko;
     $("[data-ro]").textContent = to(S.phone.ko).slice(S.phone.ko.length); $("[data-full]").textContent = askLine(S.from, S.phone);
     $("[data-h1]").innerHTML = V.h1(S); $("[data-lead]").innerHTML = V.leadHtml(S); $("[data-source]").innerHTML = V.sourceHtml(S, today); for (const a of all("[data-twin]")) a.href = `${rel}pour/?from=${S.from.id}&to=${S.phone.id}`;
@@ -35,11 +40,11 @@ function tool() {
   const bar = () => { const tasks = V.todo(S.items), left = tasks.filter((i) => !S.done.includes(i.id)).length; $("[data-bar]").innerHTML = `<span aria-hidden="true">${tasks.map((i) => `<i${S.done.includes(i.id) ? ' class="is-in"' : ""}></i>`).join("")}</span><b>${left ? `${left}가지 남음` : "모두 챙겼습니다"}</b>`; };
   const list = () => { slots(); bar(); $("[data-list]").innerHTML = V.listHtml(S, today); $("[data-day]").innerHTML = V.dayHtml(S, day, today, backed); };
   const rest = () => { const proof = $("[data-proof]"), other = $("[data-others]"); if (proof) proof.innerHTML = V.proofHtml(S); if (other) other.innerHTML = V.others(S, rel); };
-  function go(from, phone, { play = true, note = true } = {}) {
-    S = V.state(data, from, phone); const kept = box.get(key(), []); S.marks = Array.isArray(kept) ? kept.filter((id) => S.items.some((i) => i.id === id && i.save)) : []; noted = box.get(key("backed"), ""); if (!isDay(noted) || noted > today) noted = ""; settle(); S.rel = rel; box.set("from", S.from.id); if (note || own) box.set("to", S.phone.id);
+  function go(from, phone, { play = true, note = true, ai = S.pick?.ai.id } = {}) {
+    S = V.state(data, from, phone, [], ai); S.moved = note; const kept = box.get(key(), []); S.marks = Array.isArray(kept) ? kept.filter((id) => S.items.some((i) => i.id === id && i.save)) : []; noted = box.get(key("backed"), ""); if (!isDay(noted) || noted > today) noted = ""; settle(); S.rel = rel; box.set("from", S.from.id); if (note || own) { box.set("to", S.phone.id); box.set("ai", S.pick?.ai.id ?? ""); }
     const ask = $("[data-ask]"); if (ask) ask.textContent = V.question(S.from);
     words(); list(); rest(); stage.rest(); stage.load(S, { still: !play });
-    if (note && !own) history.replaceState(null, "", `${location.pathname}?from=${S.from.id}&to=${S.phone.id}`);
+    if (note && !own) history.replaceState(null, "", `${location.pathname}?${S.pick ? `ai=${S.pick.ai.id}&from=${S.from.id}` : `from=${S.from.id}&to=${S.phone.id}`}`);
     else if (note) history.replaceState(null, "", `${location.pathname}?from=${S.from.id}`);
   }
   go(S.from.id, S.phone.id, { note: false });
@@ -60,6 +65,8 @@ function tool() {
   document.addEventListener("click", (e) => { const b = e.target.closest?.("[data-open]"); if (b) b.dataset.open === "from" ? openFrom(S.from.id) : openTo(S.phone.id, S.from.id); });
   // 첫 화면에서는 다른 폰을 눌러도 쪽을 옮기지 않고 그 자리에서 다시 쏟는다.
   document.addEventListener("click", (e) => { const a = e.target.closest?.("[data-to]"); if (!a || own || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); swap(a.dataset.to); $("[data-open=to]").focus({ preventScroll: true }); });
+  // AI를 누르면 그 AI가 권한 폰으로 그 자리에서 다시 쏟는다. AI마다 쪽이 있어, 그 쪽에서는 옆 AI의 쪽으로 간다.
+  document.addEventListener("click", (e) => { const a = e.target.closest?.("[data-ai]"); if (!a || own || e.metaKey || e.ctrlKey || e.shiftKey) return; const p = V.pickOf(data, a.dataset.ai); if (!p) return; e.preventDefault(); notice(""); go(S.from.id, p.phone.id, { ai: a.dataset.ai }); });
   document.addEventListener("click", (e) => { const b = e.target.closest?.("[data-from]"); if (!b) return; top(() => go(b.dataset.from, S.phone.id)); $("[data-open=from]").focus({ preventScroll: true }); });
   const count = () => { const tasks = V.todo(S.items); $("[data-left]").textContent = V.leftText(tasks.length, tasks.filter((i) => !S.done.includes(i.id)).length); slots(); bar(); };
   const note = (d) => { noted = d; box.set(key("backed"), noted); };
@@ -128,6 +135,8 @@ function finder() {
   field.addEventListener("input", look); if (field.value) look();
 }
 // 숫자가 묵었으면 쪽마다 측정한 주 옆에 적는다.
+// 주별 표가 화면보다 넓으면 가장 새 주부터 보인다.
+for (const e of all("[data-slide]")) e.scrollLeft = e.scrollWidth;
 if (stale(data.weeks, today)) for (const e of all("[data-stale]")) e.textContent = V.OLD;
 document.documentElement.dataset.on = ""; const wait = $("[data-wait]"); if (wait) { wait.className = "kept"; wait.textContent = ""; delete wait.dataset.wait; }
 tool(); paste(); finder();

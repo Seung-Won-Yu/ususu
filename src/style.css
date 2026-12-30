@@ -70,6 +70,14 @@ th { font-weight: inherit; text-align: start; }
 .hero { --soft: var(--dim); --edge: #7f968b; position: relative; margin-block-start: -4.5rem; padding-block-start: 4.5rem; overflow: clip; background: var(--night); color: var(--lit); }
 :is(.hero, .top) :focus-visible { outline-color: #fff; }
 .hero > .wrap { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: clamp(1.5rem, 3vw, 3rem); }
+/* 첫 화면 맨 위의 AI 줄. 질문은 하나이고 칸마다 AI 하나의 답이다. 고른 칸만 하얗다. */
+.asks { min-width: 0; margin-block-end: clamp(1.25rem, 3.6svh, 2.5rem); }
+.asked { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.75rem; line-height: 1.5; } .asked b { font-size: 1.125rem; letter-spacing: -0.02em; } .asked span { color: var(--dim); font-size: 0.9375rem; }
+.ais { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.375rem; margin-block-start: 0.75rem; }
+.ais a { display: grid; align-content: center; gap: 0.125rem; min-height: 3.75rem; padding: 0.5rem 1rem; border-radius: var(--r); background: rgb(255 255 255 / 0.1); line-height: 1.3; text-decoration: none; white-space: nowrap; transition: background-color var(--quick), color var(--quick), scale var(--quick); }
+.ais span { color: #dfe8e3; font-size: 0.875rem; } .ais b { font-size: 1.125rem; letter-spacing: -0.02em; } .ais .is-gone::before { content: ""; display: inline-block; width: 0.62em; aspect-ratio: 1; margin-inline-end: 0.36em; border-radius: 27%; background: var(--gone); }
+.ais [aria-current] { background: var(--lit); color: var(--ink); } .ais [aria-current] span { color: #4c5b54; } .ais a:active { scale: 0.98; }
+@media (hover: hover) { .ais a:not([aria-current]):hover { background: rgb(255 255 255 / 0.18); } }
 .studio { position: absolute; inset: 0; width: 100%; height: 100%; }
 .say { align-self: center; padding-block: 1rem 0; }
 .ask { font-size: clamp(1.25rem, 0.95rem + 1.05vw, 1.875rem); font-weight: 600; line-height: 1.6; letter-spacing: -0.02em; }
@@ -84,10 +92,11 @@ th { font-weight: inherit; text-align: start; }
 html:not(.js) .pick { border-color: transparent; pointer-events: none; } html:not(.js) .pick svg { display: none; }
 .big { display: block; margin-block: 0.1em 0.32em; font-size: clamp(3rem, 1.1rem + 5.3vw, 6.25rem); font-weight: 800; line-height: 1.12; letter-spacing: -0.045em; }
 .big span { display: block; }
+.has-asks .big { font-size: clamp(2.75rem, 1rem + 4.5vw, 5.375rem); } .has-asks .actions { margin-block-start: 1.5rem; } .has-asks .source { margin-block-start: 1.25rem; }
 .hero .lead { max-width: 31rem; margin-block-start: 0; color: inherit; font-size: clamp(1.0625rem, 0.98rem + 0.3vw, 1.1875rem); line-height: 1.65; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-block-start: 2rem; }
 .kept { display: none; } .kept.is-said { display: block; max-width: 31rem; margin-block-start: 1.25rem; padding: 0.875rem 1.125rem; border-radius: var(--r); background: rgb(255 255 255 / 0.14); font-size: 0.9375rem; } .kept .text { min-height: 0; color: inherit; }
-.hero .source { margin-block-start: 1.75rem; color: var(--soft); font-size: 0.875rem; }
+.hero .source { margin-block-start: 1.75rem; color: #dfe8e3; font-size: 0.875rem; }
 .hero .button { background: var(--lit); color: var(--ink); }
 .hero .button.is-ghost { background: rgb(255 255 255 / 0.14); color: #fff; }
 @media (hover: hover) { .hero .button:hover { background: #fff; } .hero .button.is-ghost:hover { background: rgb(255 255 255 / 0.22); } }
@@ -121,7 +130,8 @@ html:not(.js) :is(.again, .when, .paste, #paste, .bar, .find, [data-sync]) { dis
 .hero.is-word { background: url("pictures/pile.webp") right max(0px, calc(50% - 45rem)) bottom -1.5rem / clamp(30rem, 34vw, 38rem) auto no-repeat, radial-gradient(56rem 30rem at calc(50% + min(24rem, 27vw)) 70%, #64907e, #2c4239 62%, var(--night)) var(--night); }
 
 /* 창이 낮은 노트북에서도 답과 단추가 첫 화면에 든다. */
-@media (min-width: 60.0625rem) and (max-height: 42rem) { :root { --front: 3rem; --scene: clamp(21rem, 100svh - 5.5rem - var(--front) - var(--back), 32rem); } .hero[data-hero] .big { font-size: clamp(3rem, 14svh, 5.5rem); } }
+@media (min-width: 60.0625rem) and (max-height: 42rem) { :root { --front: 3rem; --scene: clamp(21rem, 100svh - 5.5rem - var(--front) - var(--back), 32rem); } .hero[data-hero] .big { font-size: clamp(3rem, 14svh, 5.5rem); }
+  .hero.has-asks .big { margin-block: 0.06em 0.2em; font-size: clamp(2.5rem, 9.4svh, 4rem); } .asks { margin-block-end: 0.75rem; } .ais { margin-block-start: 0.5rem; } .ais a { min-height: 3.125rem; padding-block: 0.25rem; } .has-asks .actions { margin-block-start: 1rem; } .has-asks .source { margin-block-start: 0.75rem; } }
 
 /* 두 화면 맞대기의 위 화면(pour/). 구역의 아래 끝이 화면의 아래 끝이다. 조각이 그 끝을 지나 아래에 댄 휴대폰으로 들어간다. */
 .is-above { --soft: #dbe8e1; min-height: 100svh; } .is-above > .wrap { min-height: calc(100svh - 4.5rem); }
@@ -316,3 +326,11 @@ body:has(main > .hero:only-child) { display: flex; flex-direction: column; min-h
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, ::before, ::after { transition-duration: 0.01ms !important; } }
 @media print { .top, .back, .bar, .foot, .stage, .studio, .actions, #paste, [data-others], .stack { display: none; } .hero, .hero .lead { background: #fff; color: #000; } }
 
+/* 주마다 맨 먼저 말한 폰의 표. 노란 칸은 수리가 끝났거나 카톡이 안 깔리는 폰이다. */
+.board { margin-block-start: 2.5rem; } .slide { position: relative; overflow-x: auto; overscroll-behavior-x: contain; } .board table { width: 100%; border-collapse: separate; border-spacing: 3px; table-layout: fixed; } .board :is(td, th):first-child { width: 9.5rem; }
+.board th { font-weight: 600; line-height: 1.3; } .board thead th { padding-block-end: 0.375rem; color: var(--soft); font-size: 0.875rem; font-weight: 500; text-align: center; } .board thead i { font-style: normal; }
+.board tbody th a { display: flex; align-items: center; min-height: 3.25rem; } .board tbody td { height: 3.25rem; padding: 0; border-radius: 6px; background: rgb(18 33 27 / 0.06); font-size: 0.9375rem; line-height: 1.2; text-align: center; letter-spacing: -0.02em; } .board td :is(a, span:not(.sr)) { display: grid; place-content: center; min-height: 100%; padding: 0.25rem; text-decoration: none; } .board td :is(a, span:not(.sr)) { min-height: 3.25rem; } .board td a:hover { text-decoration: underline; }
+.board .is-bad { background: var(--gone); font-weight: 700; } .board .is-vague { color: var(--soft); } .board .is-none { background: none; } .board .key i { display: inline-block; width: 0.875rem; aspect-ratio: 1; margin-inline-end: 0.5rem; border-radius: 27%; background: var(--gone); vertical-align: -0.08em; } .board .key .is-bad { background: none; font-weight: 400; }
+.board .key { margin-block-start: 1rem; color: var(--soft); font-size: 0.9375rem; }
+/* AI 하나가 주마다 말한 폰. 말한 차례대로 이어 적는다. */
+.story { margin-block-start: 2.5rem; } .story > li { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 0.25rem 1.5rem; padding-block: 1.125rem; border-block-start: 1px solid var(--line); } .story ol { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; } .story ol li { color: var(--soft); } .story ol li:first-child { flex-basis: 100%; color: var(--ink); font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; } .story :is(a, span) { display: inline-flex; align-items: center; min-height: 2rem; } .story .is-bad > * { padding-inline: 0.5rem; margin-inline-start: -0.5rem; border-radius: 6px; background: var(--gone); color: var(--ink); } .story .none { color: var(--soft); }

@@ -3,7 +3,7 @@
 import { createServer } from "node:http"; import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os"; import { join } from "node:path"; import { fileURLToPath } from "node:url";
 import { execFile } from "node:child_process"; import { promisify } from "node:util";
-import { FROMS, askLine, follow, headline, noTalk } from "../src/rules.js"; import { BRANDS } from "../src/brands.js"; import { still } from "../src/scene.js"; import { changes, date } from "../src/view.js";
+import { FROMS, askLine, follow, headline, noTalk, subj } from "../src/rules.js"; import { BRANDS } from "../src/brands.js"; import { pickOf } from "../src/picks.js"; import { still } from "../src/scene.js"; import { changes, date } from "../src/view.js";
 const run = promisify(execFile), CHROME = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", src = fileURLToPath(new URL("../src/", import.meta.url)), TYPE = { css: "text/css", js: "text/javascript", webp: "image/webp" };
 const gr = JSON.parse(await readFile(new URL("../data/genrank.json", import.meta.url), "utf8")), out = fileURLToPath(new URL("../og/", import.meta.url));
 const FALL = '<span class="fall"><i>우</i><i>수</i><i>수</i></span>', byId = Object.fromEntries(gr.phones.map((p) => [p.id, p])), from = FROMS[0];
@@ -12,6 +12,7 @@ body{position:relative;width:1200px;height:630px;overflow:hidden;background:var(
 <body><div class="words"><p>${ask}</p><h1>${lines.map((l) => `<span>${l}</span>`).join("")}</h1></div><p class="brand">${FALL}</p>${still(560, 540, { from, phone, items: follow(from.id, phone) }, "g")}
 <script type="module">import { Stage } from "/scene.js"; import { Studio } from "/studio.js"; const canvas = document.createElement("canvas"); canvas.className = "studio"; document.body.prepend(canvas);
 const studio = new Studio(canvas); if (!studio.ok) throw new Error("WebGL2를 쓸 수 없습니다."); new Stage(document.querySelector("svg.scene"), { calm: true, studio }).load(${JSON.stringify({ from, phone, items: follow(from.id, phone), done: [] })}, { still: true });</script>`;
+const kindOf = (ko) => ({ id: "new", ko, kind: "galaxy" });
 const one = (p) => html(p, headline(follow(from.id, p))), kind = (id, ko, k) => { const p = { id, ko, kind: k }; return html(p, headline(follow(from.id, p))); };
 // 두 화면 맞대기는 두 휴대폰이 맞닿은 자리를 크게 보여 준다.
 const pair = `<!doctype html><html lang="ko"><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Asta+Sans:wght@400..800&display=block"><link rel="stylesheet" href="/style.css"><style>
@@ -23,6 +24,9 @@ const weekly = gr.weekly.map((w, i) => { const prev = gr.weekly[i + 1], c = chan
 const jobs = [
   ...weekly,
   ["pour", pair],
+  // AI마다의 그림. 그 주의 폰 이름은 바뀌므로 글에 넣지 않는다.
+  ["ai", html(kindOf("새 폰"), ["AI마다", "권한 폰이", "다릅니다"], "“부모님 쓰시기 좋은 효도폰 추천해 줘”")],
+  ...gr.picks.ais.map((a) => [a, pickOf(gr, a.id)?.phone]).filter(([, p]) => p).map(([a, p]) => [`ai-${a.id}`, html(p, a.ko.includes(" AI ") ? [a.ko.split(" AI ")[0] + " AI", subj(a.ko.split(" AI ")[1]), "권한 폰"] : [subj(a.ko), "권한 폰으로", "바꾸면"], "“부모님 쓰시기 좋은 효도폰 추천해 줘”")]),
   ["home", one(byId["galaxy-folder2"] ?? gr.phones[0])], ...gr.phones.filter((p) => p.kind !== "button" && (p.answers >= 3 || p.talk || p.keep)).map((p) => [`phone-${p.id}`, one(p)]),
   ["kind-galaxy", kind("g", "새 갤럭시", "galaxy")], ["kind-iphone", kind("i", "아이폰", "iphone")], ["kind-android", kind("a", "다른 안드로이드", "android")],
   ["phones", html(gr.phones[0], ["폰마다", "안 따라오는 것"], "AI가 권한 폰을 이름으로 찾아보세요")], ["weeks", html(gr.phones[1], ["이번 주", "바뀐", "AI 추천"], "AI가 권한 폰을 매주 다시 셉니다")],

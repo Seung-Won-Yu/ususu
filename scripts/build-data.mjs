@@ -5,6 +5,7 @@ import { realpathSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BRANDS } from "../src/brands.js";
+import { aiOf } from "../src/ais.js";
 const ROOT = fileURLToPath(new URL("..", import.meta.url)), RAW = join(ROOT, "data/raw"), json = async (p) => JSON.parse(await readFile(p, "utf8"));
 export const SLUGS = ["electronics-phones-best-general-4", "electronics-phones-best-general-2", "electronics-phones-best-general-3", "electronics-phones-best-general-5", "smartphones-available-today-ko"], WEEKS = 10, MIN = 3;
 const { special } = await json(join(ROOT, "data/phones.json")), reviewed = await json(join(ROOT, "data/reviewed.json"));
@@ -39,7 +40,7 @@ async function load() {
     for (const slug of SLUGS) {
       const d = await json(join(RAW, week, "q", `${slug}.json`)).catch(() => null);
       if (!d) continue;
-      for (const r of d.responses) if (r.status === "ok" && r.response_text?.trim()) got.push({ week, slug, text: d.question.text, ai: d.models.find((m) => m.model_id === r.model_id)?.name ?? "이름 없음", body: r.response_text, entities: r.entities ?? [], citations: r.citations ?? [] });
+      for (const r of d.responses) if (r.status === "ok" && r.response_text?.trim()) got.push({ week, slug, text: d.question.text, ai: d.models.find((m) => m.model_id === r.model_id)?.name ?? "이름 없음", weight: d.models.find((m) => m.model_id === r.model_id)?.weight ?? 0, body: r.response_text, entities: r.entities ?? [], citations: r.citations ?? [] });
     }
     if (got.length) { asked[week] = { questions: new Set(got.map((g) => g.slug)).size, answers: got.length }; rows.push(...got); }
   }
@@ -51,6 +52,9 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
     const seen = new Map();
     for (const e of r.entities) { const p = phoneOf(e); if (p && !seen.has(p.id)) seen.set(p.id, { p, e }); if (!p) other.set(e.name, (other.get(e.name) ?? 0) + 1); }
     r.phones = [...seen.keys()];
+    // 답에서 이름이 나온 차례(rank)대로 늘어놓은 폰. 어느 폰인지 알 수 없는 폴더폰을 먼저 말했으면 맨 먼저 권한 폰을 모르는 것으로 둔다.
+    const line = [...r.entities].sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99)), top = line.findIndex((e) => phoneOf(e));
+    r.order = [...new Set(line.map((e) => phoneOf(e)?.id).filter(Boolean))]; r.vague = line.slice(0, top < 0 ? line.length : top).some((e) => /폴더|버튼폰|피처폰/.test(e.name));
     for (const { p, e } of seen.values()) {
       const x = phones.get(p.id) ?? phones.set(p.id, { ...p, answers: 0, q: {}, week: Object.fromEntries(weeks.map((w) => [w, 0])), by: {}, slugs: {} }).get(p.id);
       x.answers++; x.q[r.slug] = (x.q[r.slug] ?? 0) + 1; x.week[r.week]++; x.by[r.ai] = (x.by[r.ai] ?? 0) + 1; x.slugs[e.slug] = (x.slugs[e.slug] ?? 0) + 1;
@@ -83,6 +87,14 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
   const runOf = (own) => { let i = 0; while (i < weeks.length && own.some((r) => r.week === weeks[i] && !says(r))) i++; const till = weeks[i]; let n = 0; while (weeks[i + n] && (!n || Date.parse(weeks[i + n - 1]) - Date.parse(weeks[i + n]) === 7 * 864e5) && own.some((r) => r.week === weeks[i + n] && says(r) === "can")) n++; return n ? { n, till, from: weeks[i + n - 1] } : { n }; };
   // 카톡이 된다고 한 답이 원문에 적은 말. 새 주부터 늘어놓는다. 화면에서 한 줄씩 보여 주고, 독자가 GenRank.com에서 대조하게 한다.
   const linesOf = (own) => own.filter((r) => says(r) === "can" && reviewed.talk[r.key].quote).map((r) => ({ week: r.week, ai: r.ai, quote: reviewed.talk[r.key].quote })).sort((x, y) => y.week.localeCompare(x.week) || x.ai.localeCompare(y.ai));
+  // 효도폰 질문의 답을 AI마다 따로 본다. 주마다 어떤 폰을 어떤 차례로 말했는지, 그 답이 옛 폰에서 무엇을 챙기라고 했는지. 차례는 GenRank가 매긴 비중(weight)을 따른다.
+  const lead = rows.filter((r) => r.slug === SLUGS[0]), picks = { slug: SLUGS[0], ais: [...new Set(lead.map((r) => aiOf(r.ai).id))].map((id) => {
+    const own = lead.filter((r) => aiOf(r.ai).id === id), last = own[0], { ko } = aiOf(last.ai), now = last.week === weeks[0] ? last : null, talk = now && reviewed.talk[now.key];
+    return { id, ko, at: last.weight, name: last.ai, care: careIn(own), weeks: weeks.map((w) => { const r = own.find((x) => x.week === w); return r ? r.order : null; }), vague: weeks.flatMap((w, i) => (own.find((x) => x.week === w)?.vague ? [i] : [])), ...(now ? { now: { read: now.read, keeps: now.keeps, ...(talk ? { says: talk.says, quote: talk.quote } : {}) } } : {}) };
+  }).sort((a, b) => !!b.now - !!a.now || b.at - a.at || a.id.localeCompare(b.id)).map(({ at, ...a }) => a) };
+  // 한 주 뒤에 같은 AI에게 다시 물었을 때 맨 먼저 말한 폰이 그대로인 적(same)과, 지난주에 말한 폰이 또 나온 수(kept)
+  Object.assign(picks, { same: 0, pairs: 0, kept: 0, named: 0 });
+  for (const a of picks.ais) for (let i = 0; i + 1 < weeks.length; i++) { const now = a.weeks[i], was = a.weeks[i + 1]; if (!now?.length || !was?.length || Date.parse(weeks[i]) - Date.parse(weeks[i + 1]) !== 7 * 864e5) continue; picks.named += was.length; picks.kept += was.filter((id) => now.includes(id)).length; if (a.vague.includes(i) || a.vague.includes(i + 1)) continue; picks.pairs++; picks.same += now[0] === was[0]; }
   const list = [...phones.values()].sort((x, y) => y.answers - x.answers || x.id.localeCompare(y.id)).map(({ slugs, week, by, q, ...p }) => {
     // 부모님 폰을 바꾸는 사람이 쓰므로 효도폰 질문에 나온 폰이면 그 편수를 먼저 보여 준다.
     const asks = questions.filter((x) => q[x.slug]), best = asks.find((x) => x.slug === SLUGS[0] && q[x.slug] >= MIN) ?? asks.sort((x, y) => q[y.slug] - q[x.slug])[0], own = rows.filter((r) => r.slug === best.slug && r.phones.includes(p.id));
@@ -102,7 +114,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
   for (const w of before?.weekly ?? []) if (!weekly.some((x) => x.week === w.week)) weekly.push(w); weekly.sort((x, y) => y.week.localeCompare(x.week));
   // 브랜드마다 그 브랜드의 폰을 하나라도 권한 답의 수. 주마다 센 것은 새 주가 앞이다. 한 번 나온 브랜드는 0편이 되어도 남긴다. 남아 있는 폰의 쪽이 그 브랜드 쪽으로 이어지기 때문이다.
   const brands = BRANDS.map((b) => { const ids = new Set(list.filter(b.test).map((p) => p.id)), own = rows.filter((r) => r.phones.some((id) => ids.has(id))); return { id: b.id, answers: own.length, week: weeks.map((w) => own.filter((r) => r.week === w).length) }; }).filter((b) => b.answers || before?.brands?.some((x) => x.id === b.id));
-  const out = { weeks, asked, answers: rows.length, ais, care, cited, questions, brands, weekly, phones: list };
+  const out = { weeks, asked, answers: rows.length, ais, care, cited, picks, questions, brands, weekly, phones: list };
   await writeFile(join(ROOT, "data/genrank.json"), `${JSON.stringify(out, null, 1)}\n`);
   console.log(`${weeks.join(", ")} 답변 ${rows.length}편, 폰 ${list.length}종, 효도폰 답에서 말한 편수 ${JSON.stringify(questions[0].said)}, 챙기라고 한 답 ${care.of}편 중 ${care.n}편, 출처 ${cited.n}건 중 안내 기관 ${cited.guides}건`);
   if (unread.length) console.log(`원문을 읽고 판정해야 할 답 ${unread.length}편\n${unread.join("\n")}`);

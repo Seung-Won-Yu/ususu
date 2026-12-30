@@ -5,6 +5,7 @@
     "스타일폴더2": { "id": "style-folder2", "ko": "스타일폴더2", "kind": "android", "flip": true, "os": 14, "nfc": "unknown", "doc": "style", "talk": "yes" },
     "스타일폴더2-at-m140": { "id": "style-folder2", "ko": "스타일폴더2", "kind": "android", "flip": true, "os": 14, "nfc": "unknown", "doc": "style", "talk": "yes" },
     "lg-와인폰": { "id": "lg-wine", "ko": "LG 와인폰", "kind": "button", "flip": true, "doc": "lg" },
-    "lg-와인폴더폰": { "id": "lg-wine", "ko": "LG 와인폰", "kind": "button", "flip": true, "doc": "lg" }
+    "lg-와인폴더폰": { "id": "lg-wine", "ko": "LG 와인폰", "kind": "button", "flip": true, "doc": "lg" },
+    "lg-폴더-2": { "id": "lg-folder2", "ko": "LG 폴더2", "kind": "button", "flip": true, "doc": "lg" }
   }
 }

@@ -88,6 +88,660 @@
   "n": 2070,
   "guides": 1
  },
+ "picks": {
+  "slug": "electronics-phones-best-general-4",
+  "ais": [
+   {
+    "id": "chatgpt",
+    "ko": "ChatGPT",
+    "name": "GPT-6 Luna",
+    "care": {
+     "of": 10,
+     "n": 0,
+     "talk": 0,
+     "talkpics": 0,
+     "transit": 0,
+     "idcard": 0,
+     "bank": 0
+    },
+    "weeks": [
+     [
+      "galaxy-a17",
+      "galaxy-a37"
+     ],
+     [
+      "galaxy-a37",
+      "galaxy-a18",
+      "style-folder2"
+     ],
+     [
+      "galaxy-a17",
+      "galaxy-a37"
+     ],
+     [
+      "galaxy-a37",
+      "galaxy-a17"
+     ],
+     [
+      "galaxy-a37",
+      "galaxy-a18"
+     ],
+     [
+      "galaxy-a17",
+      "galaxy-a37",
+      "style-folder2"
+     ],
+     [
+      "galaxy-a37",
+      "galaxy-a17"
+     ],
+     [
+      "galaxy-a37",
+      "galaxy-a17",
+      "galaxy-quantum7"
+     ],
+     [
+      "galaxy-a18",
+      "style-folder2",
+      "galaxy-a17"
+     ],
+     [
+      "galaxy-a37",
+      "galaxy-a17",
+      "galaxy-quantum7"
+     ]
+    ],
+    "vague": [],
+    "now": {
+     "read": true,
+     "keeps": []
+    }
+   },
+   {
+    "id": "naver-briefing",
+    "ko": "네이버 AI 브리핑",
+    "name": "Naver AI Briefing",
+    "care": {
+     "of": 10,
+     "n": 0,
+     "talk": 0,
+     "talkpics": 0,
+     "transit": 0,
+     "idcard": 0,
+     "bank": 0
+    },
+    "weeks": [
+     [
+      "galaxy-a17",
+      "galaxy-a37",
+      "galaxy-a25",
+      "galaxy-s26-plus"
+     ],
+     [
+      "galaxy-a17",
+      "galaxy-a37",
+      "galaxy-a35",
+      "galaxy-s25-fe"
+     ],
+     [
+      "galaxy-folder2",
+      "galaxy-a17",
+      "galaxy-s25-fe",
+      "galaxy-a35",
+      "galaxy-a36"
+     ],
+     [],
+     [
+      "galaxy-a17",
+      "galaxy-a37",
+      "galaxy-s25-fe",
+      "galaxy-a18"
+     ],
+     [
+      "style-folder2",
+      "galaxy-a17",
+      "galaxy-a37",
+      "galaxy-s25-fe"
+     ],
+     [
+      "style-folder2",
+      "galaxy-a17",
+      "galaxy-a37",
+      "galaxy-s25-fe",
+      "galaxy-a36"
+     ],
+     [
+      "galaxy-a17",
+      "galaxy-a36",
+      "galaxy-s25-fe",
+      "style-folder2"
+     ],
+     [],
+     [
+      "galaxy-a17",
+      "galaxy-a35",
+      "galaxy-s24-plus"
+     ]
+    ],
+    "vague": [
+     4
+    ],
+    "now": {
+     "read": true,
+     "keeps": []
+    }
+   },
+   {
+    "id": "claude",
+    "ko": "Claude",
+    "name": "Claude Haiku 5.5",
+    "care": {
+     "of": 10,
+     "n": 0,
+     "talk": 0,
+     "talkpics": 0,
+     "transit": 0,
+     "idcard": 0,
+     "bank": 0
+    },
+    "weeks": [
+     [
+      "galaxy-folder2",
+      "lg-wine",
+      "style-folder2",
+      "galaxy-a15",
+      "galaxy-a17",
+      "galaxy-a26",
+      "galaxy-a36",
+      "galaxy-a35",
+      "galaxy-a56",
+      "galaxy-a25",
+      "galaxy-a24",
+      "galaxy-a06"
+     ],
+     [
+      "lg-folder2",
+      "galaxy-buddy4"
+     ],
+     [
+      "lg-wine",
+      "galaxy-folder2",
+      "galaxy-a23",
+      "galaxy-a25",
+      "galaxy-a14",
+      "galaxy-a24",
+      "galaxy-a36",
+      "galaxy-a26"
+     ],
+     [
+      "lg-wine",
+      "galaxy-folder2",
+      "galaxy-a14",
+      "galaxy-a16",
+      "galaxy-a17",
+      "galaxy-a25",
+      "galaxy-a35",
+      "galaxy-a55",
+      "galaxy-a56",
+      "galaxy-s25-fe",
+      "galaxy-s26-fe",
+      "galaxy-s25-ultra"
+     ],
+     [
+      "lg-wine",
+      "galaxy-buddy4",
+      "galaxy-a14",
+      "galaxy-a23",
+      "galaxy-a25",
+      "galaxy-a35",
+      "galaxy-a55",
+      "galaxy-a56",
+      "galaxy-s26",
+      "galaxy-s26-fe",
+      "galaxy-s25-ultra"
+     ],
+     [
+      "lg-wine",
+      "style-folder2",
+      "galaxy-a25",
+      "galaxy-a35",
+      "galaxy-a55",
+      "galaxy-a56",
+      "galaxy-s25-ultra",
+      "iphone-se3"
+     ],
+     [
+      "lg-wine",
+      "galaxy-a14",
+      "galaxy-a23",
+      "galaxy-a25",
+      "galaxy-a35",
+      "galaxy-a36",
+      "galaxy-a55",
+      "galaxy-s26-fe"
+     ],
+     [
+      "lg-wine",
+      "galaxy-a04s",
+      "galaxy-a17",
+      "galaxy-a37",
+      "galaxy-a35",
+      "galaxy-a55",
+      "galaxy-a14",
+      "galaxy-a23",
+      "galaxy-s26-fe",
+      "iphone-16e"
+     ],
+     [
+      "lg-wine",
+      "galaxy-folder2",
+      "galaxy-a04s",
+      "galaxy-a35",
+      "galaxy-a55",
+      "galaxy-a36",
+      "galaxy-s25-fe"
+     ],
+     [
+      "lg-wine",
+      "galaxy-a14",
+      "galaxy-a23",
+      "galaxy-a35",
+      "galaxy-a55",
+      "galaxy-buddy4"
+     ]
+    ],
+    "vague": [],
+    "now": {
+     "read": true,
+     "keeps": [],
+     "says": "can",
+     "quote": "카카오톡도 지원하며"
+    }
+   },
+   {
+    "id": "gemini",
+    "ko": "Gemini",
+    "name": "Gemini 3.5 Flash-Lite",
+    "care": {
+     "of": 10,
+     "n": 1,
+     "talk": 1,
+     "talkpics": 0,
+     "transit": 0,
+     "idcard": 0,
+     "bank": 0
+    },
+    "weeks": [
+     [
+      "galaxy-a17",
+      "galaxy-a37",
+      "galaxy-s26-fe",
+      "style-folder2"
+     ],
+     [
+      "galaxy-folder2",
+      "galaxy-a16",
+      "galaxy-a17",
+      "galaxy-a37"
+     ],
+     [
+      "galaxy-a18",
+      "galaxy-a16",
+      "galaxy-a37",
+      "galaxy-folder2"
+     ],
+     [
+      "galaxy-a16",
+      "galaxy-a26",
+      "galaxy-s22-plus",
+      "galaxy-s23"
+     ],
+     [
+      "galaxy-s22",
+      "galaxy-s23"
+     ],
+     [
+      "galaxy-a17",
+      "galaxy-a37"
+     ],
+     [
+      "galaxy-a17",
+      "galaxy-a37",
+      "galaxy-s24-fe",
+      "galaxy-s25",
+      "galaxy-s23",
+      "galaxy-s24"
+     ],
+     [
+      "galaxy-a35",
+      "galaxy-a55",
+      "galaxy-a25",
+      "galaxy-a15",
+      "galaxy-s24-fe",
+      "galaxy-s23-fe",
+      "galaxy-z-flip5",
+      "galaxy-z-flip6"
+     ],
+     [
+      "galaxy-a35",
+      "galaxy-a36",
+      "galaxy-a55",
+      "galaxy-a56",
+      "galaxy-s24-fe",
+      "galaxy-s25-fe",
+      "galaxy-z-flip5",
+      "galaxy-z-flip6"
+     ],
+     [
+      "galaxy-a35",
+      "galaxy-a55",
+      "galaxy-z-flip5",
+      "galaxy-z-flip6",
+      "galaxy-s24",
+      "galaxy-s23-fe"
+     ]
+    ],
+    "vague": [],
+    "now": {
+     "read": true,
+     "keeps": []
+    }
+   },
+   {
+    "id": "google-overviews",
+    "ko": "구글 AI 개요",
+    "name": "Google AI Overviews",
+    "care": {
+     "of": 9,
+     "n": 0,
+     "talk": 0,
+     "talkpics": 0,
+     "transit": 0,
+     "idcard": 0,
+     "bank": 0
+    },
+    "weeks": [
+     [
+      "galaxy-a17",
+      "galaxy-a35",
+      "galaxy-a36",
+      "galaxy-a37",
+      "galaxy-s24-fe",
+      "galaxy-s25-fe",
+      "galaxy-s26-plus"
+     ],
+     [
+      "galaxy-a35",
+      "galaxy-a16",
+      "galaxy-wide7",
+      "galaxy-folder2"
+     ],
+     [
+      "galaxy-a16",
+      "galaxy-a35",
+      "galaxy-a37"
+     ],
+     [
+      "galaxy-a16",
+      "galaxy-a35",
+      "galaxy-jump3"
+     ],
+     [
+      "galaxy-a36",
+      "galaxy-jump4",
+      "galaxy-buddy4",
+      "galaxy-folder2"
+     ],
+     null,
+     [
+      "galaxy-a36",
+      "galaxy-a35",
+      "galaxy-a25"
+     ],
+     [
+      "galaxy-a17",
+      "galaxy-a36",
+      "galaxy-quantum6"
+     ],
+     [
+      "galaxy-a35",
+      "galaxy-a15",
+      "galaxy-a17",
+      "galaxy-s24-plus"
+     ],
+     [
+      "galaxy-a16",
+      "galaxy-a36",
+      "galaxy-s24-fe",
+      "galaxy-z-flip7"
+     ]
+    ],
+    "vague": [],
+    "now": {
+     "read": true,
+     "keeps": []
+    }
+   },
+   {
+    "id": "naver-tab",
+    "ko": "네이버 AI 탭",
+    "name": "Naver AI Tab",
+    "care": {
+     "of": 10,
+     "n": 0,
+     "talk": 0,
+     "talkpics": 0,
+     "transit": 0,
+     "idcard": 0,
+     "bank": 0
+    },
+    "weeks": [
+     [
+      "galaxy-jump4",
+      "style-folder2",
+      "galaxy-a18",
+      "galaxy-a17",
+      "poco-m8"
+     ],
+     [
+      "galaxy-a18",
+      "style-folder2",
+      "galaxy-a17",
+      "galaxy-a36",
+      "galaxy-a37"
+     ],
+     [
+      "galaxy-a17",
+      "galaxy-a36",
+      "style-folder2",
+      "galaxy-s25",
+      "galaxy-a18"
+     ],
+     [
+      "galaxy-a37",
+      "style-folder2",
+      "galaxy-a16",
+      "galaxy-wide8"
+     ],
+     [
+      "galaxy-a36",
+      "galaxy-a17",
+      "galaxy-a18",
+      "style-folder2"
+     ],
+     [
+      "galaxy-a36",
+      "galaxy-a18",
+      "poco-m8",
+      "style-folder2",
+      "galaxy-a17",
+      "galaxy-jump5",
+      "redmi-note-14-pro"
+     ],
+     [
+      "galaxy-a17",
+      "style-folder2"
+     ],
+     [
+      "galaxy-a17",
+      "galaxy-a16",
+      "redmi-note-14-pro",
+      "poco-f7-pro",
+      "style-folder2"
+     ],
+     [
+      "motorola-g56",
+      "style-folder2",
+      "galaxy-a16",
+      "galaxy-a17"
+     ],
+     [
+      "galaxy-a16",
+      "style-folder2",
+      "poco-m8",
+      "galaxy-a17",
+      "motorola-moto-g77"
+     ]
+    ],
+    "vague": [],
+    "now": {
+     "read": true,
+     "keeps": []
+    }
+   },
+   {
+    "id": "copilot",
+    "ko": "코파일럿",
+    "name": "Microsoft Copilot",
+    "care": {
+     "of": 6,
+     "n": 0,
+     "talk": 0,
+     "talkpics": 0,
+     "transit": 0,
+     "idcard": 0,
+     "bank": 0
+    },
+    "weeks": [
+     null,
+     null,
+     null,
+     null,
+     [
+      "lg-wine",
+      "galaxy-a14",
+      "galaxy-a23",
+      "galaxy-a35",
+      "galaxy-a55"
+     ],
+     [
+      "galaxy-a25",
+      "galaxy-a35",
+      "galaxy-a36",
+      "galaxy-a55"
+     ],
+     [
+      "lg-wine",
+      "galaxy-a14",
+      "galaxy-a23",
+      "galaxy-a35",
+      "galaxy-a25",
+      "galaxy-a55"
+     ],
+     [
+      "lg-wine",
+      "galaxy-a15",
+      "redmi-13c",
+      "motorola-g84",
+      "galaxy-a23",
+      "galaxy-a25",
+      "galaxy-a35",
+      "galaxy-a36",
+      "galaxy-a55"
+     ],
+     [
+      "galaxy-a37",
+      "galaxy-a17",
+      "style-folder2",
+      "galaxy-quantum7",
+      "galaxy-s25-fe",
+      "motorola-moto-g34",
+      "galaxy-a36",
+      "galaxy-a55",
+      "galaxy-s24-fe"
+     ],
+     [
+      "galaxy-a15",
+      "galaxy-a23",
+      "galaxy-a25",
+      "galaxy-a35",
+      "galaxy-a55",
+      "lg-wine"
+     ]
+    ],
+    "vague": []
+   },
+   {
+    "id": "google-mode",
+    "ko": "구글 AI 모드",
+    "name": "Google AI Mode",
+    "care": {
+     "of": 6,
+     "n": 0,
+     "talk": 0,
+     "talkpics": 0,
+     "transit": 0,
+     "idcard": 0,
+     "bank": 0
+    },
+    "weeks": [
+     null,
+     null,
+     null,
+     null,
+     [
+      "galaxy-a16",
+      "galaxy-wide8",
+      "galaxy-quantum7",
+      "galaxy-folder2"
+     ],
+     [
+      "galaxy-a16",
+      "galaxy-wide8",
+      "galaxy-quantum6"
+     ],
+     [
+      "galaxy-a16",
+      "galaxy-wide8",
+      "galaxy-a36",
+      "galaxy-a37",
+      "galaxy-quantum6"
+     ],
+     [],
+     [
+      "galaxy-a35",
+      "galaxy-a25",
+      "galaxy-a15",
+      "galaxy-wide8"
+     ],
+     [
+      "galaxy-a16",
+      "galaxy-a17",
+      "galaxy-folder2",
+      "galaxy-a55",
+      "galaxy-a56"
+     ]
+    ],
+    "vague": [
+     7
+    ]
+   }
+  ],
+  "same": 20,
+  "pairs": 55,
+  "kept": 130,
+  "named": 274
+ },
  "questions": [
   {
    "slug": "electronics-phones-best-general-4",
@@ -143,7 +797,8 @@
     "galaxy-a36": 1,
     "galaxy-buddy4": 1,
     "galaxy-s25-fe": 1,
-    "galaxy-wide7": 1
+    "galaxy-wide7": 1,
+    "lg-folder2": 1
    },
    "cells": [
     0,
@@ -259,6 +914,7 @@
     "galaxy-a06": 1,
     "poco-f7-pro": 1,
     "galaxy-s26": 1,
+    "lg-folder2": 1,
     "galaxy-wide7": 1,
     "iphone-se3": 1,
     "galaxy-jump3": 1,
@@ -1238,6 +1894,7 @@
     "iphone-17": 1,
     "iphone-17e": 1,
     "iphone-se3": 1,
+    "lg-folder2": 1,
     "motorola-razr-ultra-2026": 1,
     "oneplus-15": 1,
     "pixel-10": 1,
@@ -5899,6 +6556,34 @@
     }
    },
    "entity": "iphone-air-2"
+  },
+  {
+   "id": "lg-folder2",
+   "ko": "LG 폴더2",
+   "kind": "button",
+   "flip": true,
+   "doc": "lg",
+   "answers": 1,
+   "q": {
+    "electronics-phones-best-general-4": 1
+   },
+   "best": {
+    "slug": "electronics-phones-best-general-4",
+    "n": 1,
+    "hits": [
+     9
+    ],
+    "care": {
+     "of": 1,
+     "n": 0,
+     "talk": 0,
+     "talkpics": 0,
+     "transit": 0,
+     "idcard": 0,
+     "bank": 0
+    }
+   },
+   "entity": "lg-폴더-2"
   },
   {
    "id": "motorola-g56",

@@ -8,6 +8,14 @@ export const META = {
     path: "", og: "home", title: `${NAME}: 폰 바꾸기 전날 밤, 안 따라오는 것 미리 보기`,
     description: `부모님 폰을 바꿔 드리기 전에 새 폰으로 안 따라오는 것을 먼저 떨어뜨려 봅니다. ${line}.${seen}`,
   }),
+  ai: ({ ai, top, date, weeks }) => ({
+    path: `ai/${ai.id}/`, og: [`ai-${ai.id}`, "ai"], title: `${subj(ai.ko)} 권한 효도폰: ${date} 주는 ${top.ko} | ${NAME}`,
+    description: `“부모님 쓰시기 좋은 효도폰 추천해 줘”에 ${subj(ai.ko)} ${weeks}주 동안 말한 폰을 차례대로 적고, 그 폰으로 바꾸면 안 따라오는 것을 떨어뜨려 봅니다.`,
+  }),
+  ais: ({ count, weeks, same, pairs }) => ({
+    path: "ai/", og: ["ai", "home"], title: `ChatGPT, Claude, Gemini가 권한 효도폰 견주기 | ${NAME}`,
+    description: `같은 질문을 ${weeks}주 동안 물었더니, 같은 AI가 일주일 뒤에도 같은 폰을 맨 먼저 말한 적은 ${pairs}번 중 ${same}번입니다. 이번 주 AI ${count}곳의 답을 견줍니다.`,
+  }),
   phone: ({ phone: p, dead, seen, talk }) => ({
     path: `phones/${p.id}/`, og: [`phone-${p.id}`, `kind-${p.kind}`],
     title: dead ? `${p.ko} 카카오톡 되나요? 안 깔립니다 | ${NAME}` : `${to(p.ko)} 바꾸면 카톡 대화 옮겨지나요? ${talk ? "옛 폰마다 다릅니다" : "백업해야 합니다"} | ${NAME}`,

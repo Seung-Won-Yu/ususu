@@ -1,81 +1,66 @@
 # 우수수
 
-부모님 폰을 바꿔 드리기 전날 밤에 여는 서비스입니다. AI가 권한 새 폰을 고르면, 옛 폰에서 새 폰으로 **안 따라오는 것**이 눈앞에서 떨어집니다. 떨어진 것은 옛 폰을 버리기 전에 하나씩 챙깁니다.
+부모님 폰을 바꿔 드리기 전날 밤에 여는 서비스입니다. AI가 권한 폰으로 바꾸면 옛 폰에서 **안 따라오는 것**이 눈앞에서 떨어집니다. 떨어진 것은 옛 폰을 버리기 전에 하나씩 챙깁니다.
 
 **열어 보기: https://seung-won-yu.github.io/ususu/**
 
-![왼쪽은 컴퓨터 화면 아래에, 오른쪽은 옛 휴대폰 아래에 새 휴대폰을 댄 모습. 연락처, 사진, 문자는 새 휴대폰으로 들어가 앉고 카톡 대화는 화면 끝에서 튕겨 나갑니다](docs/pair.jpg)
+![첫 화면. 위에 AI 여섯 곳이 권한 효도폰이 있고, Claude를 고르자 갤럭시 폴더2로 바꾸면 카톡이 안 깔린다는 답과 함께 옛 폰에서 물건이 떨어져 있습니다](docs/home.jpg)
 
-**옛 폰이나 컴퓨터 화면 아래에 새 폰을 대 보세요.** 옛 폰에 든 것이 모두 떨어지지만, 따라오는 것만 새 폰에 들어가 앉습니다. 안 따라오는 것은 노랗게 변해 새 폰 끝에서 튕겨 나가고, 그 폰에 “챙길 것”으로 남습니다. 앱도 가입도 필요 없고, 두 기기를 연결하지도 않습니다. 각자의 시계를 보고 같은 때에 같은 장면을 그립니다. [해 보기](https://seung-won-yu.github.io/ususu/pour/) · [만든 방법](docs/design.md)
+**열면 바로 답이 있습니다.** “부모님 쓰시기 좋은 효도폰 추천해 줘”에 AI 여섯 곳이 이번 주 권한 폰이 한 줄로 놓여 있습니다. AI 이름을 누르면 그 AI가 권한 폰으로 그 자리에서 다시 쏟아집니다. 설명을 읽거나 가입할 것이 없습니다. “갤럭시에서”를 “아이폰에서”로 바꾸면 떨어지는 것도 3가지에서 5가지로 바뀝니다.
 
-위 그림은 실제 화면 두 장을 휴대폰과 모니터 그림에 넣어 합친 것입니다. 실제 휴대폰 두 대를 맞대 보는 확인은 아직 하지 못했습니다.
+## 원문을 읽어야 보이는 사실
 
-## 실행 방법
+[GenRank.com](https://www.genrank.com/ko-kr) API로 받은 10주 치 답 358편의 원문을 읽고, 권한 폰마다 만든 회사의 공식 안내와 맞춰 봤습니다.
 
-Node.js 20.12 이상이면 됩니다. 설치할 패키지는 없습니다.
+- **Claude가 맨 먼저 이름을 댄 효도폰은 10주 중 9주가 LG 폰입니다.** LG전자는 2021년에 휴대폰 사업을 접었고 2025년 6월 30일에 [수리까지 끝냈습니다](https://www.lge.co.kr/support/notice-NTC20250609485001).
+- **카톡이 안 깔리는 폰을 두고 “카톡도 된다”는 답이 5주째 나옵니다.** 효도폰 답 71편 중 11편이 안드로이드 6 폰인 갤럭시 폴더2를 권했고, 8편은 카톡도 된다고 했습니다. 카톡은 2026년 4월 13일부터 안드로이드 9 이상에서만 됩니다([세계일보 보도](https://www.segye.com/newsView/20260315506779)).
+- **일주일 뒤 같은 AI에게 다시 물으면 맨 먼저 말하는 폰이 대개 바뀝니다.** 그대로인 적은 55번 중 20번입니다.
+- **옛 폰에서 무엇을 챙기라고 한 답은 358편 중 1편입니다.** 새 폰의 삼성페이를 말한 답은 68편인데, 옛 폰 교통카드에 남은 돈을 챙기라고 한 답은 0편입니다.
 
-```bash
-node scripts/build-site.mjs   # dist/ 에 사이트를 만듭니다
-npx --yes serve dist          # 아무 정적 서버로 엽니다
-node --test                   # 시험 117개
-```
+![AI마다 주별로 맨 먼저 말한 폰의 표. Claude 줄은 열 칸이 모두 노랗습니다](docs/board.jpg)
 
-답변을 새로 받을 때만 [GenRank API 키](https://www.genrank.com/api-key)가 필요합니다. 키는 환경 변수로만 읽고 저장소에는 없습니다.
+## 화면의 답은 API 응답에서 나옵니다
 
-```bash
-GENRANK_API_KEY=… node scripts/fetch-genrank.mjs && node scripts/build-data.mjs && node scripts/build-site.mjs
-```
+`GET /api/v2/runs`로 측정한 주를 찾고, `GET /api/v2/questions/{slug}/results`로 휴대폰 질문 5개의 답을 받습니다. 응답의 값이 화면의 이 자리가 됩니다.
 
-월요일과 수요일 저녁에 GitHub Actions가 같은 순서로 새 답을 받아 다시 세고 배포하도록 걸어 두었습니다. 첫 예정 실행은 2026년 12월 30일입니다. 원문을 읽고 판정해야 하는 두 가지(카톡이 된다고 했는지, 챙기라고 했는지)는 자동으로 정하지 않고, 읽기 전에는 “아직 읽지 않은 답”으로 따로 셉니다.
+| 응답 | 화면 |
+|---|---|
+| `responses[].entities[]`의 이름과 차례 | 어떤 폰으로 쏟을지, 주마다 맨 먼저 말한 폰의 표 |
+| `responses[].response_text` | “카톡도 된다”고 했는지, 챙기라고 한 것이 있는지 |
+| `models[]` | 첫 화면의 AI 이름과 차례 |
+| `runs`의 주 | 지난주와 달라진 폰, 그대로인 적이 몇 번인지 |
 
-## GenRank.com 데이터로 알아낸 것
-
-`GET /api/v2/runs`로 측정한 주를, `GET /api/v2/questions/{slug}/results`로 휴대폰 질문 5개의 답을 받습니다. 10주 동안 모인 답 358편의 원문을 읽고, 권한 폰마다 카카오, 삼성전자, Apple, Google, 티머니의 공식 안내와 맞춰 봤습니다.
-
-- **카톡이 안 깔리는 폰을 두고 “카톡도 된다”는 답이 5주째 나옵니다.** 효도폰을 물은 답 71편 중 11편이 안드로이드 6 폰인 갤럭시 폴더2를 권했고, 그중 8편은 카톡도 된다고 했습니다. 카톡은 2026년 4월 13일부터 안드로이드 9 이상에서만 됩니다([세계일보 보도](https://www.segye.com/newsView/20260315506779)). 카카오 고객센터에는 8.0 이상으로 적혀 있는데, 그 기준으로도 안드로이드 6에는 안 깔립니다.
-- **옛 폰에서 무엇을 챙기라고 한 답은 358편 중 1편입니다.** 그 한 편도 카톡 대화가 옮겨진다고만 하고, 두 폰이 모두 안드로이드 12 이상이어야 한다는 조건은 빠뜨렸습니다.
-- **새 폰의 삼성페이를 말한 답은 68편인데, 옛 폰 교통카드에 남은 돈을 챙기라고 한 답은 0편입니다.** 모바일 신분증과 은행 인증서를 챙기라고 한 답도 없었습니다.
-- **같은 폰을 사도 옛 폰에 따라 잃는 것이 다릅니다.** 갤럭시 A17로 바꾸면 최근 갤럭시에서는 3가지, 아이폰에서는 5가지가 떨어집니다.
-
-숫자마다 API의 어느 값에서 왔는지와 세는 법은 [docs/data.md](docs/data.md)에 있습니다. 편수는 AI가 얼마나 자주 꺼냈는지일 뿐 판매량이나 품질 순위가 아닙니다.
+여기에 카카오, 삼성전자, Apple, Google, 티머니의 공식 안내를 겹쳐 무엇이 떨어지는지 정합니다. 편수는 AI가 얼마나 자주 꺼냈는지일 뿐 판매량이나 품질 순위가 아닙니다. 맨 먼저 이름을 댔다는 것도 1순위로 추천했다는 뜻은 아닙니다. 세는 법은 [docs/data.md](docs/data.md)에 있습니다.
 
 ## 휴대폰 화면
 
-이 서비스를 쓰는 사람은 옛 폰과 새 폰을 양손에 들고 있습니다. 그래서 휴대폰 배치를 [`src/phone.css`](src/phone.css)에 따로 짰습니다. 아래는 그 핵심 몇 줄입니다.
+이 서비스를 쓰는 사람은 옛 폰과 새 폰을 양손에 들고 있습니다. 그래서 휴대폰 배치를 [`src/phone.css`](src/phone.css)에 따로 짰습니다.
 
-| 첫 화면 | 위 화면에서 받기 | 챙길 것 | 가족에게 보내기 |
+| 첫 화면 | 챙길 것 | 주별 표 | 가족에게 보내기 |
 |---|---|---|---|
-| ![휴대폰 첫 화면](docs/phone.jpg) | ![세 가지가 들어오고 다섯 가지가 안 들어온 새 휴대폰 화면](docs/phone-catch.jpg) | ![챙길 것 목록](docs/phone-list.jpg) | ![그림 한 장으로 보내는 창](docs/phone-send.jpg) |
+| ![휴대폰 첫 화면](docs/phone.jpg) | ![챙길 것 목록](docs/phone-list.jpg) | ![옆으로 미는 주별 표](docs/phone-board.jpg) | ![그림 한 장으로 보내는 창](docs/phone-send.jpg) |
 
-```css
-@media (max-width: 40rem) {
-  .big { font-size: clamp(2.75rem, 14.4vw, 4rem); }          /* 답 한 줄이 화면 폭을 채운다 */
-  .sheet { margin: auto 0 0; border-radius: 22px 22px 0 0; } /* 고르는 창은 아래에서 올라온다 */
-  .choice { min-height: 3.25rem; }                           /* 목록은 손가락 폭보다 높다 */
-}
-```
-
-폭 320, 360, 390, 430px에서 옆으로 넘침 0px, 단추와 목록의 누르는 높이 44px 이상이고, 답과 “챙길 것 보기”가 첫 화면 안에 들어옵니다. 손에 든 폰을 기울여 쏟고, 창은 끌어내려 닫고, 그림은 공유 창에서 카톡 같은 앱으로 바로 보냅니다. 잰 값은 [docs/phone.md](docs/phone.md)에 있습니다.
+320×568부터 430×740까지 다섯 크기에서 AI 여섯 곳을 모두 눌러 보며 쟀습니다. 옆으로 넘침 0px, 단추와 목록의 누르는 높이 44px 이상, 첫 화면의 글자와 바탕의 명암비 6.3 : 1 이상이고, 답과 “챙길 것 보기”가 스크롤 없이 첫 화면 안에 들어옵니다. AI 줄과 주별 표는 옆으로 밀고, 손에 든 폰을 기울여 쏟고, 창은 끌어내려 닫고, 그림은 공유 창에서 카톡 같은 앱으로 바로 보냅니다. 크롬에서 휴대폰 크기로 잰 값이고 [docs/phone.md](docs/phone.md)에 모두 있습니다.
 
 ## 쪽마다 다른 제목, 설명, 공유 그림, 주소
 
-115쪽이 모두 첫 HTML에 글을 담고 있고, 제목·설명·그림은 [`scripts/meta.mjs`](scripts/meta.mjs) 한곳에서 쪽마다 따로 정합니다.
+123쪽이 모두 첫 HTML에 글을 담고 있고, 제목·설명·그림은 [`scripts/meta.mjs`](scripts/meta.mjs) 한곳에서 쪽마다 따로 정합니다.
 
 | 주소 | 제목 | 공유 그림 | GenRank.com 링크 |
 |---|---|---|---|
-| [`/phones/galaxy-folder2/`](https://seung-won-yu.github.io/ususu/phones/galaxy-folder2/) 등 폰 82쪽 | 갤럭시 폴더2 카카오톡 되나요? 안 깔립니다 | `og/phone-galaxy-folder2.jpg` | 17개 |
-| [`/phones/galaxy-a17/`](https://seung-won-yu.github.io/ususu/phones/galaxy-a17/) | 갤럭시 A17로 바꾸면 카톡 대화 옮겨지나요? 옛 폰마다 다릅니다 | `og/phone-galaxy-a17.jpg` | 14개 |
-| [`/brands/samsung/`](https://seung-won-yu.github.io/ususu/brands/samsung/) 등 브랜드 8쪽 | AI가 권한 삼성 폰 57종, 바꾸면 떨어지는 것 | `og/brand-samsung.jpg` | 59개 |
-| [`/questions/<질문>/`](https://seung-won-yu.github.io/ususu/questions/) 5쪽 | AI가 권한 효도폰 53종, 바꾸면 떨어지는 것 | `og/q-<질문>.jpg` | 55개 |
+| [`/ai/claude/`](https://seung-won-yu.github.io/ususu/ai/claude/) 등 AI 8쪽 | Claude가 권한 효도폰: 12월 27일 주는 갤럭시 폴더2 | `og/ai-claude.jpg` | 8개 |
+| [`/phones/galaxy-folder2/`](https://seung-won-yu.github.io/ususu/phones/galaxy-folder2/) 등 폰 82쪽 | 갤럭시 폴더2 카카오톡 되나요? 안 깔립니다 | `og/phone-galaxy-folder2.jpg` | 16개 |
+| [`/brands/samsung/`](https://seung-won-yu.github.io/ususu/brands/samsung/) 등 브랜드 8쪽 | AI가 권한 삼성 폰 57종, 바꾸면 떨어지는 것 | `og/brand-samsung.jpg` | 58개 |
+| [`/questions/<질문>/`](https://seung-won-yu.github.io/ususu/questions/) 5쪽 | AI가 권한 효도폰 54종, 바꾸면 떨어지는 것 | `og/q-<질문>.jpg` | 55개 |
 | [`/weeks/2026-12-27/`](https://seung-won-yu.github.io/ususu/weeks/2026-12-27/) 등 주 10쪽 | 2026년 12월 27일 주, 휴대폰 추천 답에서 바뀐 것 | `og/week-2026-12-27.jpg` | 62개 |
 
-숫자 바로 옆에 그 답이 있는 GenRank.com 쪽을 답니다. “이 폰을 권한 AI 답 11편”은 [그 질문](https://www.genrank.com/ko-kr/q/electronics-phones-best-general-4)으로, 폰마다의 편수는 `/ko-kr/e/<폰>`으로, 브랜드와 휴대폰 전체의 합계는 [휴대폰 분류](https://www.genrank.com/ko-kr/c/products-electronics-phones)로 갑니다.
+숫자 바로 옆에 그 답이 있는 GenRank.com 쪽을 답니다. AI가 권한 폰은 [그 질문의 AI별 답변](https://www.genrank.com/ko-kr/q/electronics-phones-best-general-4#model-answers)으로, 폰마다의 편수는 `/ko-kr/e/<폰>`으로, 휴대폰 전체의 합계는 [휴대폰 분류](https://www.genrank.com/ko-kr/c/products-electronics-phones)로 갑니다.
 
 ## 다시 여는 까닭
 
 - 새 폰 받는 날을 고르면 카톡 임시 백업(14일)이 지워지기 전날을 캘린더에 넣어 줍니다.
 - 어디까지 챙겼는지 남아 있고, 다시 오면 며칠 남았는지와 그사이 바뀐 답부터 말합니다.
-- 매주 새 답을 세어 [이번 주에 바뀐 것](https://seung-won-yu.github.io/ususu/weeks/)이 한 쪽씩 늘어납니다.
+- 매주 AI의 답이 바뀌고, 그때마다 [AI별 표](https://seung-won-yu.github.io/ususu/ai/)에 한 칸, [이번 주에 바뀐 것](https://seung-won-yu.github.io/ususu/weeks/)에 한 쪽이 늘어납니다.
 - 휴대폰 매장이라면 컴퓨터에 [두 화면 맞대기](https://seung-won-yu.github.io/ususu/pour/)를 띄워 두고 손님의 새 폰을 대 볼 수 있습니다.
 
 ## 안 될 때
@@ -91,6 +76,32 @@ GENRANK_API_KEY=… node scripts/fetch-genrank.mjs && node scripts/build-data.mj
 | 3초 넘게 느림 | 연결이 느려 화면을 움직이는 파일을 아직 받는 중입니다 |
 | 인터넷이 끊김 | 인터넷이 끊겼습니다. 지금 열린 화면은 그대로 쓸 수 있습니다 |
 | 새 답을 못 받은 주 | 지난 숫자를 그대로 두고, 측정한 주 옆에 지금과 다를 수 있다고 적습니다 |
+
+## 두 화면 맞대기
+
+![왼쪽은 컴퓨터 화면 아래에, 오른쪽은 옛 휴대폰 아래에 새 휴대폰을 댄 모습. 연락처, 사진, 문자는 새 휴대폰으로 들어가 앉고 안 따라오는 것은 노란 테두리로 남습니다](docs/pair.jpg)
+
+컴퓨터 화면이나 옛 폰 아래에 새 폰을 대면, 떨어지는 것 가운데 따라오는 것만 새 폰에 들어가 앉습니다. 안 따라오는 것은 노랗게 변해 튕겨 나가고 “챙길 것”으로 남습니다. 두 기기를 연결하지 않고, 각자의 시계를 보고 같은 때에 같은 장면을 그립니다. [해 보기](https://seung-won-yu.github.io/ususu/pour/) · [만든 방법](docs/design.md)
+
+위 그림은 실제 화면을 휴대폰과 모니터 그림에 넣어 합친 것입니다. 실제 휴대폰 두 대를 맞대 보는 확인은 아직 하지 못했습니다.
+
+## 실행 방법
+
+Node.js 20.12 이상이면 됩니다. 설치할 패키지는 없습니다.
+
+```bash
+node scripts/build-site.mjs   # dist/ 에 사이트를 만듭니다
+npx --yes serve dist          # 아무 정적 서버로 엽니다
+node --test                   # 시험 127개
+```
+
+답변을 새로 받을 때만 [GenRank API 키](https://www.genrank.com/api-key)가 필요합니다. 키는 환경 변수로만 읽고 저장소에는 없습니다.
+
+```bash
+GENRANK_API_KEY=… node scripts/fetch-genrank.mjs && node scripts/build-data.mjs && node scripts/build-site.mjs
+```
+
+월요일과 수요일 저녁에 GitHub Actions가 같은 순서로 새 답을 받아 다시 세고 배포하도록 걸어 두었습니다. 첫 예정 실행은 2026년 12월 30일입니다. 원문을 읽고 판정해야 하는 두 가지(카톡이 된다고 했는지, 챙기라고 했는지)는 자동으로 정하지 않고, 읽기 전에는 “아직 읽지 않은 답”으로 따로 셉니다.
 
 ## 개인정보
 

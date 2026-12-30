@@ -31,6 +31,10 @@ test("브랜드, 주, 질문, 폰마다 주소가 있고 쪽마다 제 공유 �
   for (const [, u] of map.matchAll(/<loc>https:\/\/x\.test\/ususu\/([^<]*)/g)) { const img = (await s.page(`${u}index.html`)).match(/property="og:image" content="https:\/\/x\.test\/ususu\/([^"]+)"/)?.[1]; assert.ok(img && existsSync(join(s.dir, "dist", img)), `${u} → ${img}`); }
   const m = JSON.parse(await s.page("manifest.webmanifest")); for (const i of m.icons) assert.ok(existsSync(join(s.dir, "dist", i.src)), i.src); await s.done();
 });
+test("AI마다 주소가 있고, 첫 화면에서 그 주소로 갈 수 있다", async () => {
+  const s = await stage({}); await s.go("build-site.mjs"); const d = await s.data(), home = await s.page("index.html"), map = await s.page("sitemap.xml"); assert.match(await s.page("ai/index.html"), /data-slide/);
+  for (const a of d.picks.ais.filter((x) => x.weeks[0])) { assert.ok(home.includes(`href="ai/${a.id}/"`), a.id); assert.ok(map.includes(`/ai/${a.id}/</loc>`), a.id); assert.match(await s.page(`ai/${a.id}/index.html`), new RegExp(`data-pick="${a.id}"`)); } await s.done();
+});
 test("옮길 것마다 그림이 있고, 입체 장면과 조각 그림이 배포 파일에 들어간다", async () => {
   const { SHAPE } = await import("../src/glyphs.js"), { ITEMS } = await import("../src/rules.js"); for (const i of ITEMS) assert.match(SHAPE[i.id] ?? "", /^M/i, i.id);
   const { readFile } = await import("node:fs/promises"), css = (await Promise.all(["style", "phone"].map((n) => readFile(new URL(`../src/${n}.css`, import.meta.url), "utf8")))).join("");

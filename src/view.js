@@ -2,6 +2,7 @@
 import { ITEMS, FROMS, SKIP, askLine, landed, deadline, early, esc, falls, follow, gone, headline, how, isDay, iso, kday, lead, needsBackup, never, nick, noTalk, num, obj, plus, question, stale, subj, to, todo, topic, TALK } from "./rules.js";
 import { cube, solid } from "./scene.js";
 import { BRANDS, brandOf } from "./brands.js";
+import { answerUrl, askedHtml, pickLead, pickOf, pickSource } from "./picks.js";
 export const GR = "https://www.genrank.com/ko-kr";
 export const askUrl = (slug) => `${GR}/q/${slug}`, brandUrl = (slug) => `${GR}/e/${encodeURIComponent(slug)}`;
 export const range = (weeks, short) => { const a = weeks.at(-1).split("-").map(Number), b = weeks[0].split("-").map(Number); return `${short && a[0] === b[0] ? "" : `${a[0]}년 `}${a[1]}월 ${a[2]}일~${b[0] === a[0] ? "" : `${b[0]}년 `}${short && a[1] === b[1] && a[0] === b[0] ? "" : `${b[1]}월 `}${b[2]}일`; };
@@ -9,7 +10,9 @@ export const range = (weeks, short) => { const a = weeks.at(-1).split("-").map(N
 export const ANY = [{ id: "any-galaxy", ko: "다른 갤럭시", kind: "galaxy", any: 1 }, { id: "any-iphone", ko: "다른 아이폰", kind: "iphone", any: 1 }, { id: "any-android", ko: "다른 안드로이드", kind: "android", any: 1 }];
 const known = (data, id) => data.phones.find((p) => p.id === id && p.kind !== "button") ?? ANY.find((p) => p.id === id);
 // miss는 주소에 적힌 폰을 찾지 못했다는 뜻이다. 그때는 첫 폰을 보여 주고 그렇게 했다고 알린다.
-export const state = (data, fromId, phoneId, done = []) => { const from = FROMS.find((f) => f.id === fromId) ?? FROMS[0], hit = known(data, phoneId), phone = hit ?? known(data, data.first), q = data.questions.find((x) => x.slug === phone.best?.slug); return { from, phone: { ...phone, best: q ? { ...phone.best, text: q.text, answers: q.answers } : null }, ask: q ?? data.questions[0], items: follow(from.id, phone), done, marks: done, data, miss: !!phoneId && !hit }; };
+// ai는 첫 화면에서 고른 AI다. 그 AI가 권한 폰을 보고 있을 때만 남는다.
+export const state = (data, fromId, phoneId, done = [], ai = "") => { const from = FROMS.find((f) => f.id === fromId) ?? FROMS[0], hit = known(data, phoneId), phone = hit ?? known(data, data.first), q = data.questions.find((x) => x.slug === phone.best?.slug); return { from, phone: { ...phone, best: q ? { ...phone.best, text: q.text, answers: q.answers } : null }, ask: q ?? data.questions[0], items: follow(from.id, phone), done, marks: done, data, miss: !!phoneId && !hit, pick: picked(data, ai, phone) }; };
+const picked = (data, ai, phone) => { const p = ai && pickOf(data, ai); return p && p.phone.id === phone.id ? p : null; };
 export const hrefOf = (rel, phone) => (phone.page ? `${rel}phones/${phone.id}/` : `${rel}?to=${phone.id}`);
 const out = (url, text) => `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(text)}<span class="sr"> (새 창)</span></a>`;
 export const date = (w) => `${Number(w.slice(5, 7))}월 ${Number(w.slice(8))}일`, weekUrl = (rel, w) => `${rel}weeks/${w}/`;
@@ -18,11 +21,11 @@ export const date = (w) => `${Number(w.slice(5, 7))}월 ${Number(w.slice(8))}일
 export const pick = (name, label, now) => `<button class="pick" type="button" data-open="${name}" aria-haspopup="dialog"><span class="sr">${label}: </span><span data-pick="${name}">${esc(now.ko)}</span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="m1.5 1.5 4.5 4.5 4.5-4.5"/></svg></button>`;
 export const phoneGroups = (data, now) => { const list = data.phones.filter((p) => p.kind !== "button" && (p.page || p.id === now)); return [["버튼이 있는 폴더폰", (p) => p.flip], ["갤럭시", (p) => p.kind === "galaxy" && !p.flip], ["아이폰", (p) => p.kind === "iphone"], ["그 밖의 안드로이드", (p) => p.kind === "android" && !p.flip]].map(([ko, test]) => ({ ko, list: list.filter(test) })).filter((g) => g.list.length); };
 export const h1 = (S) => headline(S.items).map((l) => `<span>${l}</span>`).join(" ");
-export const leadHtml = (S) => lead(S.phone, S.items, { weeks: S.data.weeks.length }).map((l) => `<span>${esc(l)}</span>`).join(" ");
+export const leadHtml = (S) => (S.pick ? pickLead(S) : lead(S.phone, S.items, { weeks: S.data.weeks.length })).map((l) => `<span>${esc(l)}</span>`).join(" ");
 export const OLD = ". 그 뒤로 새로 세지 못해 지금 답과 다를 수 있습니다";
 // 두 화면 맞대기에서 고른 새 폰을 AI가 얼마나 권했는지
 export const whyHtml = (S) => { const b = S.phone.best, q = b && S.data.questions.find((x) => x.slug === b.slug); return q ? `AI 답 ${num(q.answers)}편 중 ${num(b.n)}편이 권한 폰입니다. 출처: ${out(askUrl(q.slug), "GenRank.com")}` : `출처: ${out(askUrl(S.ask.slug), "GenRank.com")}`; };
-export const sourceHtml = (S, today) => `출처: ${out(askUrl(S.ask.slug), `GenRank.com “${S.ask.text}”`)}, <span class="nb">답 ${num(S.ask.answers)}편, ${range(S.data.weeks, true)}</span>${stale(S.data.weeks, today) ? OLD : ""}`;
+export const sourceHtml = (S, today) => S.pick ? pickSource(S, today) : `출처: ${out(askUrl(S.ask.slug), `GenRank.com “${S.ask.text}”`)}, <span class="nb">답 ${num(S.ask.answers)}편, ${range(S.data.weeks, true)}</span>${stale(S.data.weeks, today) ? OLD : ""}`;
 
 // 챙길 것 목록
 const doc = (S, ids) => { const by = new Map(); for (const id of new Set([ids].flat())) { const d = S.data.docs[id]; by.set(d.by, [...(by.get(d.by) ?? []), out(d.url, d.title)]); } return `<p class="doc">${[...by].map(([who, links]) => `<span>${esc(who)}, ${links.join(", ")}</span>`).join("<br>")}</p>`; };
@@ -113,4 +116,5 @@ export function backHtml(S, { was, day, today, rel, lost }) {
 export const tableHtml = (phone) => { const from = FROMS.filter((x) => x.id !== "oldgalaxy" || phone.kind === "galaxy"); return `<div class="proof is-wide"><table><thead><tr><td></td>${from.map((x) => `<th scope="col">${x.ko.replace("LG 등 ", "")}에서</th>`).join("")}</tr></thead><tbody>${ITEMS.map((it, i) => `<tr><th scope="row">${it.label}</th>${from.map((x) => { const r = follow(x.id, phone)[i]; return r.s === "stay" ? '<td class="is-hit"><span class="mark">따라옴</span></td>' : r.s === "never" ? '<td class="is-lost"><span class="mark">못 씀</span></td>' : '<td class="is-lost"><span class="mark">챙겨야 함</span></td>'; }).join("")}</tr>`).join("")}</tbody></table></div>`; };
 // 고르는 “갤럭시”는 안드로이드 12 이상이 기준이다. 목록만 보는 사람도 알 수 있게 적는다.
 export const baseNote = (from) => (from.id === "galaxy" ? "안드로이드 12 이상인 갤럭시가 기준입니다. 그보다 오래된 갤럭시는 새 갤럭시로 바꿔도 카톡 대화와 사진이 떨어집니다." : "");
+export { answerUrl, askedHtml, pickOf };
 export { BRANDS, brandOf, FROMS, ITEMS, landed, question, esc, num, to, topic, subj, obj, askLine, headline, falls, gone, todo, never, noTalk, follow, plus, iso, kday };

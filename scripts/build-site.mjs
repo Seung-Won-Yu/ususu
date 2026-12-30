@@ -4,7 +4,8 @@ import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as V from "../src/view.js";
-import { sentence, nick as nickOf, topic, to, obj, num, esc } from "../src/rules.js";
+import * as P from "../src/picks.js";
+import { sentence, nick as nickOf, topic, to, obj, subj, num, esc } from "../src/rules.js";
 import { still } from "../src/scene.js";
 import { META, NAME, head } from "./meta.mjs";
 import { qrSvg } from "../src/qr.js";
@@ -14,10 +15,9 @@ const SITE = (process.env.SITE_URL ?? "http://localhost:4173").replace(/\/$/, ""
 const gr = await json("genrank.json"), guide = await json("guide.json"), asked = await json("asked.json");
 // 우수수가 권하는 질문을 AI에게 직접 물어본 기록. 낱말이 나온 답을 센다.
 const tried = (id) => asked.sets.find((x) => x.id === id).answers, heard = (id, ...res) => tried(id).filter((t) => res.every((re) => re.test(t))).length, THREE = [/교통카드|티머니/, /신분증/, /인증서/], TERM = /14일|2주/, DRIVE = /(구글|Google) ?드라이브/;
-// 처음 보여 줄 폰: 효도폰으로 권했는데 카톡이 깔리지 않는 폰. 그런 폰이 없는 주에는 효도폰으로 가장 많이 권한 폰을 쓴다.
-const usable = gr.phones.filter((p) => p.kind !== "button"), lead = gr.questions[0], first = usable.find((p) => p.talk === "no" && p.q[lead.slug]) ?? byId(Object.keys(lead.phones)) ?? usable[0];
-function byId(ids) { return ids.map((id) => usable.find((p) => p.id === id)).find(Boolean); }
-const data = { first: first.id, weeks: gr.weeks, ais: gr.ais, answers: gr.answers, care: gr.care, questions: gr.questions, docs: guide.docs, phones: gr.phones.map(({ week, answers, doc, keep, ...p }) => ({ ...p, all: answers, ...(p.kind !== "button" && (answers >= MIN || p.talk || keep) ? { page: 1 } : {}) })) };
+const data = { weeks: gr.weeks, ais: gr.ais, answers: gr.answers, care: gr.care, picks: gr.picks, questions: gr.questions, docs: guide.docs, phones: gr.phones.map(({ week, answers, doc, keep, ...p }) => ({ ...p, all: answers, ...(doc === "lg" ? { ended: 1 } : {}), ...(p.kind !== "button" && (answers >= MIN || p.talk || keep) ? { page: 1 } : {}) })) };
+// 처음 보여 줄 답: 이번 주에 카톡이 안 깔리는 폰을 권한 AI의 답. 그런 AI가 없는 주에는 맨 앞 AI의 답이다.
+const first = P.opening(data) ?? { phone: data.phones.find((p) => p.kind !== "button") }; Object.assign(data, { first: first.phone.id, ai: first.ai?.id ?? "" });
 // all은 질문 다섯 개를 합친 편수, best.n은 질문 하나에서 센 편수다. 화면에는 어느 쪽인지 늘 함께 적는다.
 const phones = data.phones.map((p) => ({ ...p, answers: p.all })), byKind = (test) => phones.filter((p) => p.answers && test(p));
 const day = (d) => { const [y, m, n] = d.split("-").map(Number); return `${y}년 ${m}월 ${n}일`; }, out = (url, text) => `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(text)}<span class="sr"> (새 창)</span></a>`;
@@ -25,7 +25,7 @@ const MARK = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" heigh
 const FALL = '<span class="fall"><i>우</i><i>수</i><i>수</i></span>', FONTS = "<!--fonts-->", pages = [];
 const CSP = "default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'";
 
-function page({ path, title, description, body, og, phone, lost, hero, bare, file = join(path, "index.html"), ld }) {
+function page({ path, title, description, body, og, phone, ai, lost, hero, bare, file = join(path, "index.html"), ld }) {
   const rel = "../".repeat(path.split("/").length - 1), img = [og, "home"].flat().find((n) => n && existsSync(join(ROOT, "og", `${n}.jpg`))), url = `${SITE}/${path}`, here = (p) => (p === path ? ' aria-current="page"' : "");
   // 없는 주소에서 열리는 쪽은 어느 깊이에서든 열리므로 맨 위부터 적는다.
   const base = lost ? `${new URL(SITE).pathname.replace(/\/$/, "")}/` : rel;
@@ -46,19 +46,19 @@ ${FONTS}
 <script type="module" src="${base}assets/app.js"></script>
 ${ld ? `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", ...ld(url) }).replaceAll("<", "\\u003c")}</script>` : ""}
 </head>
-<body data-rel="${base}"${phone ? ` data-phone="${phone}"` : ""}>
+<body data-rel="${base}"${phone ? ` data-phone="${phone}"` : ""}${ai ? ` data-pick="${ai}"` : ""}>
 <a class="skip" href="#main">본문으로 바로 가기</a>
-${hero ? '<div class="back" data-back><p class="what">새 폰으로 안 따라오는 것을 미리 보여 드립니다</p></div>' : ""}${bare ? "" : `<header class="top"><div class="wrap"><a class="brand" href="${base || "./"}" aria-label="${NAME} 첫 화면"${here("")}>${FALL}</a><nav aria-label="주요 메뉴">${[["weeks/", "이번 주"], ["phones/", "폰 찾기"], ["about/", "세는 법"]].map(([to, ko]) => `<a href="${base}${to}"${here(to)}>${ko}</a>`).join("")}</nav></div></header>`}
+${hero ? '<div class="back" data-back><p class="what">새 폰으로 안 따라오는 것을 미리 보여 드립니다</p></div>' : ""}${bare ? "" : `<header class="top"><div class="wrap"><a class="brand" href="${base || "./"}" aria-label="${NAME} 첫 화면"${here("")}>${FALL}</a><nav aria-label="주요 메뉴">${[["ai/", "AI별 답"], ["weeks/", "이번 주"], ["phones/", "폰 찾기"]].map(([to, ko]) => `<a href="${base}${to}"${here(to)}>${ko}</a>`).join("")}</nav></div></header>`}
 <main id="main">${body(base)}</main>
-<footer class="foot"><div class="wrap"><p class="brand">${FALL}</p><p>부모님 폰을 바꿔 드리기 전날 밤, 새 폰으로 안 따라오는 것을 먼저 떨어뜨려 보는 곳입니다.</p><p>추천 횟수 출처: ${out("https://www.genrank.com/ko-kr", "GenRank.com")}, ${V.range(gr.weeks)} 측정. 옮겨지는지는 ${day(guide.checked)}에 읽은 공식 안내를 따랐습니다.</p><p class="links"><a href="${base}questions/">AI에게 물은 질문</a><a href="${base}brands/">브랜드</a><a href="${base}folder-phones/">버튼 폴더폰</a><a href="${base}pour/">두 화면 맞대기</a><a href="${base}phones/">폰 찾기</a><a href="${base}weeks/">이번 주에 바뀐 것</a><a href="${base}about/">세는 법과 한계</a>${REPO ? out(REPO, "소스 코드") : ""}</p></div></footer>
+<footer class="foot"><div class="wrap"><p class="brand">${FALL}</p><p>부모님 폰을 바꿔 드리기 전날 밤, 새 폰으로 안 따라오는 것을 먼저 떨어뜨려 보는 곳입니다.</p><p>추천 횟수 출처: ${out("https://www.genrank.com/ko-kr", "GenRank.com")}, ${V.range(gr.weeks)} 측정. 옮겨지는지는 ${day(guide.checked)}에 읽은 공식 안내를 따랐습니다.</p><p class="links"><a href="${base}ai/">AI별 답</a><a href="${base}questions/">AI에게 물은 질문</a><a href="${base}brands/">브랜드</a><a href="${base}folder-phones/">버튼 폴더폰</a><a href="${base}pour/">두 화면 맞대기</a><a href="${base}phones/">폰 찾기</a><a href="${base}weeks/">이번 주에 바뀐 것</a><a href="${base}about/">세는 법과 한계</a>${REPO ? out(REPO, "소스 코드") : ""}</p></div></footer>
 </body>
 </html>
 ` });
 }
 
 const SHARE = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 12.5V3m0 0L6.5 6.5M10 3l3.5 3.5M4 10.5V16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-5.5"/></svg>';
-const hero = (S, rel) => `<section class="hero" data-hero><div class="wrap"><div class="say">
-<p class="ask">부모님 폰을 <span class="nb">${V.pick("from", "지금 쓰는 폰", S.from)}에서</span> <span class="nb">${V.pick("to", "새로 살 폰", S.phone)}<span data-ro>${to(S.phone.ko).slice(S.phone.ko.length)}</span> 바꾸면</span></p>
+const hero = (S, rel) => `<section class="hero${S.pick ? " has-asks" : ""}" data-hero><div class="wrap"><div class="say">${S.pick ? P.askedHtml(S, rel) : ""}
+<p class="ask"><span class="nb">${V.pick("from", "지금 쓰는 폰", S.from)}에서</span> <span class="nb">${V.pick("to", "새로 살 폰", S.phone)}<span data-ro>${to(S.phone.ko).slice(S.phone.ko.length)}</span> 바꾸면</span></p>
 <h1><span class="sr" data-full>${V.askLine(S.from, S.phone)}</span> <span class="big" data-h1>${V.h1(S)}</span></h1>
 <p class="lead" data-lead>${V.leadHtml(S)}</p>
 <p class="actions"><a class="button" href="#list">챙길 것 보기</a><a class="button is-ghost is-twin" href="${rel}pour/?from=${S.from.id}&to=${S.phone.id}" data-twin>휴대폰으로 받기</a><button class="again" type="button" data-again>다시 쏟기</button><button class="again is-send" type="button" data-send aria-label="그림으로 보내기">${SHARE}<span>그림으로 보내기</span></button></p>
@@ -66,6 +66,8 @@ const hero = (S, rel) => `<section class="hero" data-hero><div class="wrap"><div
 <div class="stage">${still(640, 600, S)}<p class="tip" data-tip role="status"></p></div></div><a class="floor" href="#list">챙길 것 보기<svg viewBox="0 0 12 8" aria-hidden="true"><path d="m1.5 1.5 4.5 4.5 4.5-4.5"/></svg></a></section>`;
 const list = (S) => `<section class="band is-sheet" id="list"><div class="wrap"><div class="head"><h2>옛 폰을 버리기 전에</h2></div><div class="cols"><div data-list>${V.listHtml(S)}</div>
 <aside class="when"><div class="mini${S.phone.flip ? " is-flip" : ""}" aria-hidden="true"><p><span>11:47</span><b data-mini>${esc(S.phone.ko)}</b></p><ul data-slots>${V.slotsHtml(S)}</ul></div><h3>새 폰 받는 날</h3><input type="date" aria-label="새 폰 받는 날" max="2099-12-31"><p data-day aria-live="polite">${V.dayHtml(S, "")}</p><p class="stack"><button class="button is-wide" type="button" data-send>가족에게 보내기</button><button class="button is-plain" type="button" data-cal>캘린더에 넣기</button></p><p class="said" data-said role="status"></p></aside></div></div><div class="bar"><p data-bar><b>${V.todo(S.items).length}가지 남음</b></p><button class="button" type="button" data-send>가족에게 보내기</button></div></section>`;
+// AI마다 주별로 맨 먼저 말한 폰의 표
+const board = (rel, all) => `<section class="band${all ? " is-sheet" : " is-board"}" id="board"><div class="wrap"><h2>${P.boardHead(data)}</h2><p class="lead">${P.boardLead(data)}</p>${P.boardHtml(data, rel, { all })}<p class="source">${P.boardSource(data)}</p>${all ? "" : `<p class="more"><a href="${rel}ai/">지금은 재지 않는 AI까지 보기</a><a href="${rel}weeks/">이번 주에 바뀐 폰</a></p>`}</div></section>`;
 // 두 화면 맞대기로 가는 구역
 const twin = (S, rel) => `<section class="band is-pair"><div class="wrap"><div><h2>떨어지는 것을<br>휴대폰으로 받아 보세요</h2><p class="lead">이 화면 아래에 휴대폰을 대면 따라오는 것만 그 안에 들어갑니다. 안 들어온 것은 그 폰에 챙길 것으로 남습니다.</p><p class="actions"><a class="button" href="${rel}pour/?from=${S.from.id}&to=${S.phone.id}" data-twin>두 화면으로 해 보기</a></p></div><picture><source media="(max-width: 60rem)" srcset="${rel}assets/pictures/pair-phone.webp" width="700" height="1130"><img src="${rel}assets/pictures/pair.webp" width="1120" height="1230" loading="lazy" alt="옛 폰이 든 화면 아래에 새 휴대폰을 댄 모습. 연락처와 사진과 문자는 새 휴대폰 안에 들어가고, 카톡 대화는 휴대폰 위쪽 끝에 부딪혀 튕겨 나간다."></picture></div></section>`;
 const seen = (b) => (b ? ` AI 답 ${b.answers}편 중 ${b.n}편이 권한 폰입니다.` : "");
@@ -73,13 +75,25 @@ const SAMPLE = "부모님께는 화면이 큰 갤럭시 A17이나 갤럭시 A37�
 const paste = `<section class="band is-sheet" id="paste"><div class="wrap cols"><div><h2>AI에게 이미 물어보셨나요?</h2><p class="lead">받은 답을 붙여 넣으면 그 안의 폰마다 무엇이 떨어지는지 알려 드립니다. 글은 이 브라우저 밖으로 나가지 않습니다.</p></div><div class="paste"><textarea data-paste rows="5" aria-label="AI에게 받은 답" placeholder="AI에게 받은 답을 여기에 붙여 넣으세요"></textarea><p class="hint"><span data-hint>예시로 넣어 둔 답입니다.</span> <button class="text" type="button" data-sample="${esc(SAMPLE)}">지우고 받은 답 넣기</button></p><div data-found aria-live="polite"></div></div></div><div class="wrap cols reask"><div><h2>아직이라면 이렇게 물어보세요</h2><p class="lead">지금 쓰는 폰과 옮겨야 할 것을 넣은 질문입니다. 위에서 폰을 고르면 따라 바뀝니다.</p></div><div><p class="quote" data-ask>${esc(V.question(V.FROMS[0]))}</p><button class="button is-plain" type="button" data-askcopy>질문 복사</button><p class="said" data-asked role="status"></p><p class="tried">이 질문을 ${asked.model}에 ${tried("ours").length}번 물어봤습니다. 교통카드, 신분증, 인증서는 ${heard("ours", ...THREE)}번 모두 나왔습니다. <b>카톡 임시 백업이 14일 뒤 지워진다는 말은 ${heard("ours", TERM) ? `${heard("ours", TERM)}번뿐이었습니다` : "한 번도 없었습니다"}.</b> 답을 받은 뒤에도 위의 챙길 것을 함께 보세요.</p><p class="source">${day(asked.date)}에 직접 물은 결과이고 GenRank.com 측정이 아닙니다. <a href="about/#asked">물어본 방법</a></p></div></div></section>`;
 
 {
-  const S = { ...V.state(data, "galaxy", first.id), rel: "" }, b = S.phone.best;
+  const S = { ...V.state(data, "galaxy", data.first, [], data.ai), rel: "" }, b = S.phone.best;
   page({
     ...META.home({ line: sentence(S.from, S.phone, S.items), seen: seen(b) }), hero: true,
     ld: (url) => ({ "@type": "WebApplication", name: NAME, url, applicationCategory: "UtilitiesApplication", operatingSystem: "Any", inLanguage: "ko", offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" }, description: "새 폰으로 바꾸기 전에 카카오톡, 사진, 교통카드처럼 안 따라오는 것을 미리 보여 주는 도구" }),
-    body: (rel) => `${hero(S, rel)}${twin(S, rel)}${V.careHtml(data)}${list(S)}<section class="band" id="proof"><div class="wrap cols"><div data-proof>${V.proofHtml(S)}</div><div data-others>${V.others(S, rel)}</div></div></section>${paste}`,
+    body: (rel) => `${hero(S, rel)}${list(S)}${board(rel)}${V.careHtml(data)}${twin(S, rel)}${paste}`,
   });
 }
+// AI 하나의 쪽. 첫 화면에서 그 AI를 누른 것과 같은 장면으로 열리고, 아래에 주마다 말한 폰이 차례대로 있다.
+for (const a of data.picks.ais) { const pick = P.pickOf(data, a.id); if (!pick) continue; const S = V.state(data, "galaxy", pick.phone.id, [], a.id), top = pick.skip ?? pick.phone, asked10 = a.weeks.filter(Boolean).length;
+  page({
+    ...META.ai({ ai: a, top, date: V.date(pick.week), weeks: asked10 }), hero: true, phone: pick.phone.id, ai: a.id,
+    ld: (url) => ({ "@type": "BreadcrumbList", itemListElement: [[NAME, `${SITE}/`], ["AI별 답", `${SITE}/ai/`], [a.ko, url]].map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })) }),
+    body: (rel) => `${hero(S, rel)}${list({ ...S, rel })}<section class="band"><div class="wrap"><h2>${esc(subj(a.ko))} 주마다 말한 폰</h2><p class="lead">“${esc(gr.questions[0].text)}”에 답하며 이름을 꺼낸 차례입니다. 노란 것은 수리가 끝났거나 카톡이 안 깔리는 폰입니다. 옛 폰에서 무엇을 챙기라고 한 답은 ${num(a.care.of)}편 중 ${num(a.care.n)}편입니다.</p>${P.storyHtml(data, a, rel)}<p class="source">${P.boardSource(data)}</p><p class="more"><a href="${rel}ai/">AI끼리 견주기</a></p></div></section>`,
+  });
+}
+page({
+  ...META.ais({ count: P.live(data).length, weeks: gr.weeks.length, same: gr.picks.same, pairs: gr.picks.pairs }),
+  body: (rel) => `<section class="hero is-word"><div class="wrap"><h1>AI마다 권한 효도폰</h1><p class="lead">“${esc(gr.questions[0].text)}”를 AI ${data.picks.ais.length}곳에 ${gr.weeks.length}주 동안 물은 답입니다. AI 이름을 누르면 그 AI가 권한 폰으로 쏟아 볼 수 있습니다.</p><p class="source">출처: ${out(P.answerUrl(gr.picks.slug), "GenRank.com AI별 답변")}, ${V.range(gr.weeks)} 측정<span data-stale></span></p></div></section>${board(rel, true)}<section class="band"><div class="wrap"><h2>다시 물으면 바뀝니다</h2><p class="lead">${gr.weeks.length}주 동안 AI가 말한 폰 가운데 일주일 뒤 답에도 다시 나온 것은 ${num(gr.picks.named)}번 중 ${num(gr.picks.kept)}번입니다. 답 하나만 보고 사면 다음 주에는 다른 폰이었을 수 있습니다. 어느 폰이 나오든 옛 폰에서 챙길 것은 남습니다.</p></div></section>`,
+});
 for (const p of data.phones.filter((x) => x.page)) {
   const S = V.state(data, "galaxy", p.id), dead = V.noTalk(S.items), b = S.phone.best, docs = [...new Set([p.id === "galaxy-folder2" ? ["folder2", "folder2Now", "talkNews", "mobileidApp"] : p.id === "style-folder2" ? ["style", "styleTalk"] : []].flat())];
   const why = dead ? `<p class="lead">${esc(topic(p.ko))} ${p.since}에 안드로이드 ${p.os} 폰으로 나왔습니다. 카카오톡은 2026년 4월 13일부터 안드로이드 9 이상에서만 쓸 수 있습니다. 예전에 깔아 둔 카카오톡도 새 버전으로 올릴 수 없어 함께 막혔습니다. 모바일신분증 앱도 안드로이드 8 이상이어야 합니다.</p>` : p.id === "style-folder2" ? '<p class="lead">안드로이드 14 폰이라 카카오톡을 깔 수 있습니다. 화면이 작은 폴더폰이라 모바일신분증 앱이 쓰는 NFC가 있는지는 확인하지 못했습니다. 신분증이 필요하면 사기 전에 매장에 물어보세요.</p>' : "";
@@ -150,7 +164,7 @@ page({
 });
 // 두 화면 맞대기. pour는 위 화면(옛 폰이나 컴퓨터), catch는 그 아래에 대는 휴대폰이 연다.
 {
-  const S = V.state(data, "galaxy", first.id), cell = (i) => `<li><i data-cell="${i.id}">${glyph(i.id)}<b>${i.short ?? i.label}</b></i></li>`;
+  const S = V.state(data, "galaxy", data.first), cell = (i) => `<li><i data-cell="${i.id}">${glyph(i.id)}<b>${i.short ?? i.label}</b></i></li>`;
   page({
     ...META.pour(),
     body: (rel) => { const url = `${SITE}/catch/?from=${S.from.id}&to=${S.phone.id}`; return `<section class="hero is-above" data-above><div class="wrap"><div class="say"><p class="ask">${V.pick("from", "지금 폰", S.from)}에서 <span class="nb">${V.pick("to", "새 폰", S.phone)}<span data-ro>${to(S.phone.ko).slice(S.phone.ko.length)}</span></span> 바꾸면</p>
@@ -175,7 +189,7 @@ ${F ? `<h2>카톡이 된다고 한 답</h2><p>${esc(obj(F.ko))} 권한 답 ${F.b
 <h2 id="care">옛 폰에서 챙기라고 한 답</h2><p>답 ${num(gr.answers)}편에서 옮기기, 백업, 스마트 스위치, 교통카드, 신분증, 인증서, 재발급 같은 낱말을 찾고, 하나라도 걸린 답은 AI(Claude)가 원문을 읽어 옛 폰에서 무엇을 챙기라고 했는지 적었습니다. “스마트 스위치가 있어 편하다”처럼 무엇을 챙기라는 말이 없는 답은 세지 않았습니다. 이렇게 센 답은 ${num(gr.care.n)}편입니다.${gr.care.of < gr.answers ? ` 걸렸지만 아직 읽지 않은 답 ${num(gr.answers - gr.care.of)}편은 전체 편수에서도 뺐습니다.` : ""} 낱말을 쓰지 않고 돌려 말한 답이 있다면 놓쳤을 수 있습니다. 챙길 것마다 적힌 “N편이 말함”도 같은 판정에서 셉니다.</p>
 ${omitted}
 <h2>따라오는 것과 떨어지는 것</h2><p>${day(guide.checked)}에 읽은 공식 안내를 기준으로 셋으로 나눴습니다. 옮기는 앱이나 백업으로 옮겨진다고 적힌 것은 “따라옴”, 옛 폰에서 따로 백업하거나 새 폰에서 다시 받아야 하는 것은 “챙겨야 함”, 새 폰에서 아예 쓸 수 없는 것은 “못 씀”입니다. 갤럭시끼리 카톡을 옮기려면 두 폰 모두 안드로이드 12 이상이어야 해서, 옛 갤럭시를 둘로 나눴습니다. 통신사, 요금제, 앱 버전에 따라 다를 수 있으니 옛 폰을 지우기 전에 새 폰에서 꼭 열어 보세요.</p>
-<h2>확인하지 못한 것</h2><ul class="dots"><li>새 폰에서 카톡에 로그인한 뒤에도 옛 폰에 대화가 남는지. 카카오는 기기를 바꾸기 전에 백업하라고만 안내합니다. 그래서 로그인하기 전에 백업하라고 적었습니다.</li><li>갤럭시 폴더2에서 은행 앱이 되는지.</li><li>LG 와인폰처럼 오래된 버튼폰에 카카오톡이 깔리는지. 그래서 고르는 목록에서 뺐습니다.</li><li>스타일폴더2에 NFC가 있는지.</li><li>금융인증서와 삼성월렛 카드를 옮기는 방법. 은행 앱에서 확인해 주세요.</li><li>아이폰에서 애플페이 티머니를 환불받는 화면 순서.</li><li>아이폰끼리 옮길 때 카카오톡 대화가 함께 가는지. Apple 안내에는 앱 자료가 iCloud 백업에 들어간다고만 적혀 있어, 임시 백업도 하라고 적었습니다.</li></ul>
+<h2>확인하지 못한 것</h2><ul class="dots"><li>새 폰에서 카톡에 로그인한 뒤에도 옛 폰에 대화가 남는지. 카카오는 기기를 바꾸기 전에 백업하라고만 안내합니다. 그래서 로그인하기 전에 백업하라고 적었습니다.</li><li>갤럭시 폴더2에서 은행 앱이 되는지.</li><li>LG 와인폰처럼 오래된 버튼폰에 카카오톡이 깔리는지. 그래서 고르는 목록에서 뺐고, AI가 그런 폰을 먼저 말했으면 그다음 폰으로 쏟습니다.</li><li>스타일폴더2에 NFC가 있는지.</li><li>금융인증서와 삼성월렛 카드를 옮기는 방법. 은행 앱에서 확인해 주세요.</li><li>아이폰에서 애플페이 티머니를 환불받는 화면 순서.</li><li>아이폰끼리 옮길 때 카카오톡 대화가 함께 가는지. Apple 안내에는 앱 자료가 iCloud 백업에 들어간다고만 적혀 있어, 임시 백업도 하라고 적었습니다.</li></ul>
 <h2>읽은 자료</h2><ul class="dots">${Object.values(guide.docs).map((d) => `<li>${esc(d.by)}, ${out(d.url, d.title)}</li>`).join("")}</ul>
 <h2>개인정보</h2><p>고른 폰, 챙긴 것, 날짜, 부모님이 하시는 말은 지금 쓰는 브라우저에만 저장됩니다. 붙여 넣은 글과 휴대폰 기울기는 화면을 움직이는 데만 쓰고 어디로도 보내지 않습니다. 두 화면 맞대기는 이 휴대폰의 안드로이드 버전과 모델 이름을 브라우저에 물어 카톡이 깔리는지 알려 주는데, 버전과 모델 이름은 저장하지 않습니다. 다만 그것으로 대신 고른 폰 종류(‘오래된 갤럭시’처럼)는 QR 코드의 주소에 들어갑니다. 때를 맞춘 값은 창을 닫으면 지워집니다. 맞댄 두 기기는 서로 연결되지 않습니다. 각자의 시계를 보고 같은 때에 같은 장면을 그립니다. 모든 쪽에 바깥으로 보내는 요청을 막는 설정을 넣었고, 글꼴만 Google Fonts에서 받습니다. 방문 기록을 모으지 않습니다.</p></article></section>`,
 });

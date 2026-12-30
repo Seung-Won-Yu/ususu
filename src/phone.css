@@ -11,12 +11,15 @@
 /* 제목, 까닭, 장면, 다음 단추, 출처 순서로 놓는다. */
 .hero[data-hero] { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
 .hero[data-hero] :is(.wrap, .say) { display: contents; }
-.hero[data-hero] :is(.ask, h1, .lead, .kept, .stage, .floor, .source) { position: relative; grid-column: 1 / -1; } .hero[data-hero] :is(.ask, h1, .lead) { padding-inline: var(--side); }
+.hero[data-hero] :is(.asks, .ask, h1, .lead, .kept, .stage, .floor, .source) { position: relative; grid-column: 1 / -1; } .hero[data-hero] :is(.ask, h1, .lead) { padding-inline: var(--side); }
 .hero[data-hero] .kept.is-said { z-index: 1; margin: 0.75rem var(--side) 1.25rem; }
-.stage { grid-row: 5; margin-inline: 0.75rem; } .floor { grid-row: 6; }
-.hero[data-hero] .source { grid-row: 7; margin: 0; padding: 0.875rem var(--side) 1rem; background: var(--deeper); }
+.has-asks { --scene: clamp(18rem, 100svh - 33rem - var(--back), 30rem); }
+.stage { grid-row: 6; margin-inline: 0.75rem; } .floor { grid-row: 7; }
+/* AI 줄은 옆으로 민다. 오른쪽 끝에 다음 칸이 걸쳐 보여 더 있음을 알린다. */
+.asks { z-index: 1; grid-row: 1; margin-block-end: 0.75rem; } .asked { padding-inline: var(--side); } .ais { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: max-content; margin-block-start: 0.5rem; padding-inline: var(--side); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; scroll-padding-inline: var(--side); } .ais::-webkit-scrollbar { display: none; } .ais a { min-height: 3.375rem; padding: 0.375rem 0.875rem; } .ais span { font-size: 0.8125rem; } .ais b { font-size: 1rem; }
+.hero[data-hero] .source { grid-row: 8; margin: 0; padding: 0.875rem var(--side) 1rem; background: var(--deeper); }
 /* 다시 쏟기와 보내기는 장면을 가리지 않게 다음 단추와 같은 줄 오른쪽에 놓는다. */
-.hero[data-hero] .actions { position: relative; z-index: 2; grid-area: 6 / 2; flex-wrap: nowrap; gap: 0.5rem; align-self: center; margin: 0; padding-inline-end: calc(var(--side) - 0.5rem); } .hero[data-hero] .actions .button { display: none; }
+.hero[data-hero] .actions { position: relative; z-index: 2; grid-area: 7 / 2; flex-wrap: nowrap; gap: 0.5rem; align-self: center; margin: 0; padding-inline-end: calc(var(--side) - 0.5rem); } .hero[data-hero] .actions .button { display: none; }
 .floor { display: flex; justify-content: flex-start; min-height: 3.75rem; padding-inline: var(--side); }
 .tip { inset-inline-end: var(--side); }
 .again { min-height: 2.75rem; padding: 0.25rem 0.875rem; background: rgb(255 255 255 / 0.14); color: #fff; font-size: 0.9375rem; } .again.is-send { justify-content: center; width: 2.75rem; padding: 0; } .again.is-send span { display: none; }
@@ -71,9 +74,9 @@
 @media (max-width: 40rem) and (max-height: 47.5rem) {
   :root { --back: 1.875rem; --front: 1.25rem; --scene: clamp(15rem, 100svh - 23rem - var(--back), 23rem); }
   .was { --back: 3.5rem; } .top { height: 3rem; } .hero { margin-block-start: -3rem; padding-block-start: 3rem; } .ask { line-height: 1.6; } .floor { min-height: 3.5rem; }
-  .big { margin-block: 0.04em 0.16em; font-size: clamp(2.25rem, 11.6vw, 2.875rem); } .hero .lead { font-size: 0.9375rem; line-height: 1.5; } .scene .label { display: none; } .tip { inset-block-start: 0; font-size: 0.875rem; line-height: 1.3; }
+  .big { margin-block: 0.04em 0.16em; font-size: clamp(2.25rem, 11.6vw, 2.875rem); } .hero .lead { font-size: 0.9375rem; line-height: 1.5; } .scene .label { display: none; } .has-asks { --scene: clamp(13.5rem, 100svh - 26.5rem - var(--back), 23rem); } .asks { margin-block-end: 0.375rem; } .asked span { display: none; } .ais { margin-block-start: 0.375rem; } .ais a { min-height: 3rem; padding-block: 0.25rem; } .has-asks .big { font-size: clamp(2rem, 10vw, 2.5rem); } .tip { inset-block-start: 0; font-size: 0.875rem; line-height: 1.3; }
 }
-@media (max-width: 22.5rem) and (max-height: 37.5rem) { :root { --scene: 12.875rem; } }
+@media (max-width: 22.5rem) and (max-height: 37.5rem) { :root { --scene: 12.875rem; } .has-asks { --scene: 11.5rem; } :root:not(.was) { --back: 0rem; } :root:not(.was) .back { display: none; } }
 @media (max-width: 22.5rem) { .top nav { gap: 0.875rem; } .top nav a { font-size: 0.9375rem; } .matrix tr > :first-child { width: 5.25rem; } .field { gap: 3px; } .again { padding-inline: 0.75rem; } .bar .button { padding-inline: 1rem; } }
 /* 작은 휴대폰에서는 QR과 떨어지는 옛 폰이 겹치지 않게 설명을 줄인다. */
 @media (max-width: 40rem) and (max-height: 39rem) { .is-above .lead, .is-above .source, .scan span:not([data-me]) { display: none; } .scan { margin-block-start: 0.5rem; } .scan a { width: 7.5rem; } .spot { height: 3.25rem; } }
@@ -81,3 +84,8 @@
 @media (min-width: 30rem) and (max-width: 60rem) and (max-height: 40rem) { .is-above > .wrap { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 0.8fr); column-gap: 1.5rem; } .is-above .say::before { display: none; } .is-above h1 { font-size: clamp(1.375rem, 6.5svh, 2.25rem); } .is-above .ask { font-size: 0.9375rem; } .scan a { width: clamp(6.5rem, 27svh, 9rem); } .spot { height: 3.25rem; } }
 @media (min-width: 30rem) and (max-width: 60rem) and (max-height: 30rem) { .is-above > .wrap { min-height: calc(100svh - 4.5rem); padding-block: 0; } .is-above .lead, .is-above .source, .scan span:not([data-me]) { display: none; } .scan { margin-block-start: 0.5rem; } }
 @media (max-width: 40rem) and (min-height: 40.0625rem) { .hero[data-hero] .big { margin-block-start: 0.2em; } }
+/* 주별 표는 옆으로 민다. AI 이름은 왼쪽에 남고, 처음에는 가장 새 주가 보인다(app.js). */
+@media (max-width: 47.5rem) {
+  .slide { margin-inline: calc(var(--side) * -1); padding-inline: var(--side); scrollbar-width: none; } .slide::-webkit-scrollbar { display: none; } .board table { width: max-content; } .board :is(td, th) { width: 4.5rem; min-width: 4.5rem; } .board :is(td, th):first-child { position: sticky; inset-inline-start: calc(var(--side) * -1); z-index: 1; width: 6.25rem; min-width: 6.25rem; padding-inline: var(--side) 0.5rem; background: var(--mint); } .is-sheet .board :is(td, th):first-child { background: var(--sheet); } .board tbody th { font-size: 0.9375rem; } .board tbody td { font-size: 0.875rem; } .board .key { display: grid; gap: 0.5rem; }
+  .story > li { grid-template-columns: minmax(0, 1fr); }
+}
