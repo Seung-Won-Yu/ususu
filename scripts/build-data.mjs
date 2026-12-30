@@ -89,7 +89,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
   const linesOf = (own) => own.filter((r) => says(r) === "can" && reviewed.talk[r.key].quote).map((r) => ({ week: r.week, ai: r.ai, quote: reviewed.talk[r.key].quote })).sort((x, y) => y.week.localeCompare(x.week) || x.ai.localeCompare(y.ai));
   // 효도폰 질문의 답을 AI마다 따로 본다. 주마다 어떤 폰을 어떤 차례로 말했는지, 그 답이 옛 폰에서 무엇을 챙기라고 했는지. 차례는 GenRank가 매긴 비중(weight)을 따른다.
   const lead = rows.filter((r) => r.slug === SLUGS[0]), picks = { slug: SLUGS[0], ais: [...new Set(lead.map((r) => aiOf(r.ai).id))].map((id) => {
-    const own = lead.filter((r) => aiOf(r.ai).id === id), last = own[0], { ko } = aiOf(last.ai), now = last.week === weeks[0] ? last : null, talk = now && reviewed.talk[now.key];
+    const own = lead.filter((r) => aiOf(r.ai).id === id), last = own[0], { ko } = aiOf(last.ai), now = last.week === lead[0].week ? last : null, talk = now && reviewed.talk[now.key];
     return { id, ko, at: last.weight, name: last.ai, care: careIn(own), weeks: weeks.map((w) => { const r = own.find((x) => x.week === w); return r ? r.order : null; }), vague: weeks.flatMap((w, i) => (own.find((x) => x.week === w)?.vague ? [i] : [])), ...(now ? { now: { read: now.read, keeps: now.keeps, ...(talk ? { says: talk.says, quote: talk.quote } : {}) } } : {}) };
   }).sort((a, b) => !!b.now - !!a.now || b.at - a.at || a.id.localeCompare(b.id)).map(({ at, ...a }) => a) };
   // 한 주 뒤에 같은 AI에게 다시 물었을 때 맨 먼저 말한 폰이 그대로인 적(same)과, 지난주에 말한 폰이 또 나온 수(kept)

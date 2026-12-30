@@ -29,7 +29,7 @@ export const sourceHtml = (S, today) => S.pick ? pickSource(S, today) : `출처:
 
 // 챙길 것 목록
 const doc = (S, ids) => { const by = new Map(); for (const id of new Set([ids].flat())) { const d = S.data.docs[id]; by.set(d.by, [...(by.get(d.by) ?? []), out(d.url, d.title)]); } return `<p class="doc">${[...by].map(([who, links]) => `<span>${esc(who)}, ${links.join(", ")}</span>`).join("<br>")}</p>`; };
-const icon = (id) => `<svg viewBox="0 0 24 24">${solid(id)}</svg>`;
+const icon = (id) => `<svg viewBox="0 0 24 24" aria-hidden="true">${solid(id)}</svg>`;
 // 옛 폰에서 챙기라고 한 AI 답. 답 한 편이 종이 한 장이고, 챙기라고 한 답만 색이 찬다.
 export const careHtml = (data) => { const { care, weeks, questions } = data, at = new Set(care.at), one = care.one, all = questions.reduce((n, q) => n + q.answers, 0), pay = questions.reduce((n, q) => n + (q.said?.pay ?? 0), 0);
   const sheets = Array.from({ length: all }, (_, i) => (at.has(i) ? `<i class="on">${icon("talk")}</i>` : "<i></i>")).join("");

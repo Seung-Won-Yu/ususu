@@ -89,3 +89,7 @@
   .slide { margin-inline: calc(var(--side) * -1); padding-inline: var(--side); scrollbar-width: none; } .slide::-webkit-scrollbar { display: none; } .board table { width: max-content; } .board :is(td, th) { width: 4.5rem; min-width: 4.5rem; } .board :is(td, th):first-child { position: sticky; inset-inline-start: calc(var(--side) * -1); z-index: 1; width: 6.25rem; min-width: 6.25rem; padding-inline: var(--side) 0.5rem; background: var(--mint); } .is-sheet .board :is(td, th):first-child { background: var(--sheet); } .board tbody th { font-size: 0.9375rem; } .board tbody td { font-size: 0.875rem; } .board .key { display: grid; gap: 0.5rem; }
   .story > li { grid-template-columns: minmax(0, 1fr); }
 }
+/* 첫 줄에 언제 여는 곳인지까지 적을 자리가 없으면 무엇을 하는지만 남긴다. */
+@media (max-width: 26.5rem) { .what span { display: none; } }
+/* 주소창이 보이는 휴대폰에서도 AI 이름을 누르면 어떻게 되는지 알린다. 더 낮은 화면에서는 “챙길 것 보기”가 먼저다. */
+@media (max-width: 40rem) and (min-height: 41.5rem) and (max-height: 47.5rem) { .asked span { display: inline; font-size: 0.8125rem; } }

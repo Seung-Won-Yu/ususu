@@ -9,13 +9,15 @@ const find = (data, id) => data.phones.find((p) => p.id === id);
 // 만든 회사가 수리까지 끝낸 폰, 카톡이 안 깔리는 폰
 export const ended = (p) => !!p?.ended, dead = (p) => ended(p) || p?.talk === "no";
 
+// 효도폰 질문의 답이 있는 가장 새 주. 다른 질문만 먼저 재진 주가 있어도 첫 화면의 AI 줄이 비지 않는다.
+const recent = (data) => Math.max(0, data.weeks.findIndex((_, i) => data.picks.ais.some((a) => a.weeks[i])));
 // 그 AI의 가장 새 답에서 쏟아 볼 폰. 카톡이 되는지조차 확인하지 못한 버튼폰을 먼저 말했으면 그다음 폰을 쓰고, 건너뛴 폰(skip)을 알린다.
 export function pickOf(data, id) {
   const ai = data.picks.ais.find((a) => a.id === id); if (!ai) return null;
-  for (const [i, list] of ai.weeks.entries()) { const all = (list ?? []).map((x) => find(data, x)).filter(Boolean), phone = all.find((p) => p.kind !== "button"); if (phone) return { ai, week: data.weeks[i], phone, skip: all[0] === phone ? null : all[0], now: i === 0 ? ai.now : null }; }
+  for (const [i, list] of ai.weeks.entries()) { const all = (list ?? []).map((x) => find(data, x)).filter(Boolean), phone = all.find((p) => p.kind !== "button"); if (phone) return { ai, week: data.weeks[i], phone, skip: all[0] === phone ? null : all[0], now: i === recent(data) ? ai.now : null }; }
   return null;
 }
-export const live = (data) => data.picks.ais.filter((a) => a.weeks[0]).map((a) => pickOf(data, a.id)).filter((x) => x && x.week === data.weeks[0]);
+export const live = (data) => { const n = recent(data); return data.picks.ais.filter((a) => a.weeks[n]).map((a) => pickOf(data, a.id)).filter((x) => x && x.week === data.weeks[n]); };
 // 처음 여는 답: 카톡이 안 깔리는 폰을 권한 AI. 그런 AI가 없는 주에는 맨 앞의 AI.
 export const opening = (data) => { const all = live(data); return all.find((x) => x.phone.talk === "no") ?? all[0]; };
 
@@ -41,7 +43,7 @@ const cellOf = (data, a, i, rel) => {
   if (!p || a.vague.includes(i)) return `<td class="is-vague"><span aria-hidden="true">${list.length ? "폴더폰" : "없음"}</span><span class="sr">${list.length ? "어느 폴더폰인지 알 수 없음" : "폰 이름 없음"}</span></td>`;
   return `<td class="${dead(p) ? "is-bad" : "is-ok"}">${p.kind === "button" ? `<span>${esc(tag(p))}</span>` : `<a href="${p.page ? `${rel}phones/${p.id}/` : `${rel}?to=${p.id}`}" data-to="${p.id}">${esc(tag(p))}</a>`}</td>`;
 };
-export const boardHtml = (data, rel, { all = false } = {}) => { const weeks = data.weeks.map((w, i) => [w, i]).reverse(), ais = data.picks.ais.filter((a) => all || a.weeks[0]);
+export const boardHtml = (data, rel, { all = false } = {}) => { const weeks = data.weeks.map((w, i) => [w, i]).reverse(), ais = data.picks.ais.filter((a) => all || a.weeks[recent(data)]);
   return `<div class="board"><div class="slide" data-slide tabindex="0" role="region" aria-label="AI마다 주별로 맨 먼저 말한 폰"><table><caption class="sr">AI마다 주별로 맨 먼저 말한 폰</caption><thead><tr><td></td>${weeks.map(([w], n) => `<th scope="col"><span class="sr">${date(w)} 주</span><span aria-hidden="true">${!n || weeks[n - 1][0].slice(5, 7) !== w.slice(5, 7) ? `<i>${Number(w.slice(5, 7))}월</i> ` : ""}${Number(w.slice(8))}일</span></th>`).join("")}</tr></thead><tbody>${ais.map((a) => `<tr><th scope="row"><a href="${rel}ai/${a.id}/">${esc(a.ko)}</a></th>${weeks.map(([, i]) => cellOf(data, a, i, rel)).join("")}</tr>`).join("")}</tbody></table></div><p class="key"><span class="is-bad"><i></i>수리가 끝났거나 카톡이 안 깔리는 폰</span> <span>칸은 답에서 맨 먼저 이름을 댄 폰입니다. 1순위로 추천했다는 뜻은 아닙니다.</span></p></div>`; };
 // 만든 회사가 수리를 끝낸 폰을 가장 자주 먼저 말한 AI
 export const oldest = (data) => data.picks.ais.map((a) => { const at = a.weeks.map((l, i) => (l?.length && !a.vague.includes(i) ? find(data, l[0]) : null)); return { a, n: at.filter(ended).length, of: at.filter(Boolean).length }; }).sort((x, y) => y.n - x.n)[0];

@@ -14,7 +14,7 @@ export const META = {
   }),
   ais: ({ count, weeks, same, pairs }) => ({
     path: "ai/", og: ["ai", "home"], title: `ChatGPT, Claude, Gemini가 권한 효도폰 견주기 | ${NAME}`,
-    description: `같은 질문을 ${weeks}주 동안 물었더니, 같은 AI가 일주일 뒤에도 같은 폰을 맨 먼저 말한 적은 ${pairs}번 중 ${same}번입니다. 이번 주 AI ${count}곳의 답을 견줍니다.`,
+    description: `같은 질문을 ${weeks}주 동안 물었더니, 같은 AI가 일주일 뒤에도 같은 폰을 맨 먼저 말한 적은 ${pairs}번 중 ${same}번입니다. AI ${count}곳이 가장 최근에 한 답을 견줍니다.`,
   }),
   phone: ({ phone: p, dead, seen, talk }) => ({
     path: `phones/${p.id}/`, og: [`phone-${p.id}`, `kind-${p.kind}`],
@@ -30,7 +30,7 @@ export const META = {
     description: `최근 ${weeks}주 AI 답 ${num(answers)}편 중 ${num(b.answers)}편이 ${b.ko} 폰을 권했습니다. ${top(b.list.map((p) => [p.ko, p.answers]))}. 갤럭시에서 바꿀 때 안 따라오는 것을 폰마다 적었습니다.`,
   }),
   brands: ({ rows, weeks, answers }) => ({
-    path: "brands/", og: "phones", title: `AI가 권한 휴대폰 브랜드 ${rows.length}곳 | ${NAME}`,
+    path: "brands/", og: ["brands", "phones"], title: `AI가 권한 휴대폰 브랜드 ${rows.length}곳 | ${NAME}`,
     description: `최근 ${weeks}주 AI 답 ${num(answers)}편에서 브랜드마다 몇 편이 권했는지 셌습니다. ${top(rows.map((b) => [b.ko, b.answers]))}.`,
   }),
   question: ({ question: q, nick, rows, ais }) => ({
@@ -38,7 +38,7 @@ export const META = {
     description: `“${q.text}”에 AI ${ais}곳이 한 답 ${q.answers}편에서 폰 ${rows.length}종을 찾았습니다. ${top(rows.map((r) => [r.p.ko, r.n]))}. 폰마다 새로 바꿀 때 안 따라오는 것을 확인하세요.`,
   }),
   questions: ({ count, answers }) => ({
-    path: "questions/", og: "home", title: `AI에게 물은 휴대폰 질문 ${count}개 | ${NAME}`,
+    path: "questions/", og: ["questions", "home"], title: `AI에게 물은 휴대폰 질문 ${count}개 | ${NAME}`,
     description: `휴대폰을 추천해 달라는 질문 ${count}개에 AI가 한 답 ${answers}편에서 폰 이름을 세고, 폰마다 바꿀 때 안 따라오는 것을 붙였습니다.`,
   }),
   week: ({ first, week, day, date, lead }) => ({ path: `weeks/${week}/`, og: [`week-${week}`, "weeks"], title: `${day} 주, ${first ? "AI가 권한 휴대폰" : "휴대폰 추천 답에서 바뀐 것"} | ${NAME}`, description: `${date} 주에 ${lead}` }),
@@ -52,10 +52,10 @@ export const META = {
     description: "옛 폰이나 컴퓨터 화면 아래에 새 폰을 대면, 따라오는 것만 새 폰에 들어가고 안 들어온 것은 그 폰에 챙길 것으로 남습니다. 앱도 가입도 연결도 필요 없습니다.",
   }),
   catch: () => ({
-    path: "catch/", og: "pour", title: `이 휴대폰으로 받기 | ${NAME}`,
+    path: "catch/", og: ["catch", "pour"], title: `이 휴대폰으로 받기 | ${NAME}`,
     description: "위에 있는 화면에서 떨어지는 연락처, 사진, 카톡 대화 가운데 새 폰으로 따라오는 것만 이 휴대폰에 들어옵니다.",
   }),
-  about: () => ({ path: "about/", og: "home", title: `세는 법과 한계 | ${NAME}`, description: `${subj(NAME)} AI 답변을 세는 법, 따라오는 것과 떨어지는 것을 나눈 근거, 확인하지 못한 것을 적었습니다.` }),
+  about: () => ({ path: "about/", og: ["about", "home"], title: `세는 법과 한계 | ${NAME}`, description: `${subj(NAME)} AI 답변을 세는 법, 따라오는 것과 떨어지는 것을 나눈 근거, 확인하지 못한 것을 적었습니다.` }),
   lost: () => ({ path: "404.html", file: "404.html", lost: true, title: `찾는 쪽이 없습니다 | ${NAME}`, description: "주소가 바뀌었거나 잘못 적혔습니다." }),
 };
 

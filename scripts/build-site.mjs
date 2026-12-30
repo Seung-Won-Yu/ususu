@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as V from "../src/view.js";
-import * as P from "../src/picks.js";
+import * as P from "../src/picks.js"; import { aiOf } from "../src/ais.js";
 import { sentence, nick as nickOf, topic, to, obj, subj, num, esc } from "../src/rules.js";
 import { still } from "../src/scene.js";
 import { META, NAME, head } from "./meta.mjs";
@@ -17,6 +17,8 @@ const gr = await json("genrank.json"), guide = await json("guide.json"), asked =
 const tried = (id) => asked.sets.find((x) => x.id === id).answers, heard = (id, ...res) => tried(id).filter((t) => res.every((re) => re.test(t))).length, THREE = [/교통카드|티머니/, /신분증/, /인증서/], TERM = /14일|2주/, DRIVE = /(구글|Google) ?드라이브/;
 const data = { weeks: gr.weeks, ais: gr.ais, answers: gr.answers, care: gr.care, picks: gr.picks, questions: gr.questions, docs: guide.docs, phones: gr.phones.map(({ week, answers, doc, keep, ...p }) => ({ ...p, all: answers, ...(doc === "lg" ? { ended: 1 } : {}), ...(p.kind !== "button" && (answers >= MIN || p.talk || keep) ? { page: 1 } : {}) })) };
 // 처음 보여 줄 답: 이번 주에 카톡이 안 깔리는 폰을 권한 AI의 답. 그런 AI가 없는 주에는 맨 앞 AI의 답이다.
+// 그 질문에 답한 AI의 수. 모델 판번호가 바뀐 것은 같은 AI로 센다.
+const botsOf = (q) => new Set(q.cells.map((k) => aiOf(gr.ais[k % gr.ais.length]).id)).size;
 const first = P.opening(data) ?? { phone: data.phones.find((p) => p.kind !== "button") }; Object.assign(data, { first: first.phone.id, ai: first.ai?.id ?? "" });
 // all은 질문 다섯 개를 합친 편수, best.n은 질문 하나에서 센 편수다. 화면에는 어느 쪽인지 늘 함께 적는다.
 const phones = data.phones.map((p) => ({ ...p, answers: p.all })), byKind = (test) => phones.filter((p) => p.answers && test(p));
@@ -48,7 +50,7 @@ ${ld ? `<script type="application/ld+json">${JSON.stringify({ "@context": "https
 </head>
 <body data-rel="${base}"${phone ? ` data-phone="${phone}"` : ""}${ai ? ` data-pick="${ai}"` : ""}>
 <a class="skip" href="#main">본문으로 바로 가기</a>
-${hero ? '<div class="back" data-back><p class="what">새 폰으로 안 따라오는 것을 미리 보여 드립니다</p></div>' : ""}${bare ? "" : `<header class="top"><div class="wrap"><a class="brand" href="${base || "./"}" aria-label="${NAME} 첫 화면"${here("")}>${FALL}</a><nav aria-label="주요 메뉴">${[["ai/", "AI별 답"], ["weeks/", "이번 주"], ["phones/", "폰 찾기"]].map(([to, ko]) => `<a href="${base}${to}"${here(to)}>${ko}</a>`).join("")}</nav></div></header>`}
+${hero ? '<div class="back" data-back><p class="what"><span>부모님 폰 바꾸기 전날 밤, </span>새 폰으로 안 따라오는 것을 미리 보여 드립니다</p></div>' : ""}${bare ? "" : `<header class="top"><div class="wrap"><a class="brand" href="${base || "./"}" aria-label="${NAME} 첫 화면"${here("")}>${FALL}</a><nav aria-label="주요 메뉴">${[["ai/", "AI별 답"], ["weeks/", "이번 주"], ["phones/", "폰 찾기"]].map(([to, ko]) => `<a href="${base}${to}"${here(to)}>${ko}</a>`).join("")}</nav></div></header>`}
 <main id="main">${body(base)}</main>
 <footer class="foot"><div class="wrap"><p class="brand">${FALL}</p><p>부모님 폰을 바꿔 드리기 전날 밤, 새 폰으로 안 따라오는 것을 먼저 떨어뜨려 보는 곳입니다.</p><p>추천 횟수 출처: ${out("https://www.genrank.com/ko-kr", "GenRank.com")}, ${V.range(gr.weeks)} 측정. 옮겨지는지는 ${day(guide.checked)}에 읽은 공식 안내를 따랐습니다.</p><p class="links"><a href="${base}ai/">AI별 답</a><a href="${base}questions/">AI에게 물은 질문</a><a href="${base}brands/">브랜드</a><a href="${base}folder-phones/">버튼 폴더폰</a><a href="${base}pour/">두 화면 맞대기</a><a href="${base}phones/">폰 찾기</a><a href="${base}weeks/">이번 주에 바뀐 것</a><a href="${base}about/">세는 법과 한계</a>${REPO ? out(REPO, "소스 코드") : ""}</p></div></footer>
 </body>
@@ -107,13 +109,13 @@ const names = (q) => Object.entries(q.phones).map(([id, n]) => ({ p: data.phones
 for (const q of gr.questions) {
   const rows = names(q), nick = nickOf(q.slug), dead = rows.filter((r) => r.p.talk === "no"), wine = rows.find((r) => r.p.id === "lg-wine");
   page({
-    ...META.question({ question: q, nick, rows, ais: gr.ais.length }),
+    ...META.question({ question: q, nick, rows, ais: botsOf(q) }),
     ld: () => ({ "@type": "ItemList", name: `AI가 권한 ${nick}`, itemListElement: rows.slice(0, 20).map((r, i) => ({ "@type": "ListItem", position: i + 1, name: r.p.ko, ...(r.p.page ? { url: `${SITE}/phones/${r.p.id}/` } : {}) })) }),
-    body: (rel) => `<section class="hero is-word"><div class="wrap"><h1>AI가 권한 ${nick} ${rows.length}종</h1><p class="lead">“${esc(q.text)}”에 AI ${gr.ais.length}곳이 최근 ${gr.weeks.length}주 동안 한 답 ${num(q.answers)}편에서 셌습니다. ${dead.length ? `이 가운데 ${esc(topic(dead[0].p.ko))} 카톡이 안 깔립니다.` : "이름을 누르면 바꿀 때 떨어지는 것이 보입니다."}${wine ? ` LG 와인폰을 권한 답도 ${wine.n}편 있습니다. LG전자는 2021년에 휴대폰 사업을 끝냈습니다.` : ""}</p><p class="source">출처: ${out(V.askUrl(q.slug), "GenRank.com 질문과 답변")}, ${V.range(gr.weeks)} 측정<span data-stale></span>${wine ? `. ${guide.docs.lg.by}, ${out(guide.docs.lg.url, guide.docs.lg.title)}` : ""}</p></div></section><section class="band is-sheet"><div class="wrap"><h2>갤럭시에서 바꿀 때 떨어지는 것</h2><p class="lead">노란 조각 하나가 챙기지 않으면 새 폰에 없는 것 하나입니다. ${V.baseNote(V.FROMS[0])}</p>${V.groupsHtml(rows, q, V.FROMS[0], rel)}<p class="source">편수는 그 폰 이름이 나온 답의 수입니다. 판매량이나 품질 순위가 아닙니다.</p></div></section><section class="band"><div class="wrap"><h2>다른 질문</h2>${asks(rel, q.slug)}</div></section>`,
+    body: (rel) => `<section class="hero is-word"><div class="wrap"><h1>AI가 권한 ${nick} ${rows.length}종</h1><p class="lead">“${esc(q.text)}”에 AI ${botsOf(q)}곳이 최근 ${gr.weeks.length}주 동안 한 답 ${num(q.answers)}편에서 셌습니다. ${dead.length ? `이 가운데 ${esc(topic(dead[0].p.ko))} 카톡이 안 깔립니다.` : "이름을 누르면 바꿀 때 떨어지는 것이 보입니다."}${wine ? ` LG 와인폰을 권한 답도 ${wine.n}편 있습니다. LG전자는 2021년에 휴대폰 사업을 끝냈습니다.` : ""}</p><p class="source">출처: ${out(V.askUrl(q.slug), "GenRank.com 질문과 답변")}, ${V.range(gr.weeks)} 측정<span data-stale></span>${wine ? `. ${guide.docs.lg.by}, ${out(guide.docs.lg.url, guide.docs.lg.title)}` : ""}</p></div></section><section class="band is-sheet"><div class="wrap"><h2>갤럭시에서 바꿀 때 떨어지는 것</h2><p class="lead">노란 조각 하나가 챙기지 않으면 새 폰에 없는 것 하나입니다. ${V.baseNote(V.FROMS[0])}</p>${V.groupsHtml(rows, q, V.FROMS[0], rel)}<p class="source">편수는 그 폰 이름이 나온 답의 수입니다. 판매량이나 품질 순위가 아닙니다.</p></div></section><section class="band"><div class="wrap"><h2>다른 질문</h2>${asks(rel, q.slug)}</div></section>`,
   });
 }
 function asks(rel, but) { return `<ul class="rows">${gr.questions.filter((q) => q.slug !== but).map((q) => `<li><a class="who" href="${rel}questions/${q.slug}/">${esc(q.text)}</a><span class="cnt">답 ${num(q.answers)}편</span><span class="res">폰 ${Object.keys(q.phones).length}종</span></li>`).join("")}</ul>`; }
-page({ ...META.questions({ count: gr.questions.length, answers: gr.answers }), body: (rel) => `<section class="hero is-word"><div class="wrap"><h1>AI에게 물은 휴대폰 질문 ${gr.questions.length}개</h1><p class="lead">AI ${gr.ais.length}곳이 최근 ${gr.weeks.length}주 동안 한 답 ${num(gr.answers)}편에서 폰 이름을 셌습니다.</p><p class="source">출처: ${out("https://www.genrank.com/ko-kr/c/products-electronics-phones", "GenRank.com 휴대폰 분류")}, ${V.range(gr.weeks)} 측정<span data-stale></span></p></div></section><section class="band is-sheet"><div class="wrap">${asks(rel)}</div></section>` });
+page({ ...META.questions({ count: gr.questions.length, answers: gr.answers }), body: (rel) => `<section class="hero is-word"><div class="wrap"><h1>AI에게 물은 휴대폰 질문 ${gr.questions.length}개</h1><p class="lead">AI ${new Set(gr.ais.map((a) => aiOf(a).id)).size}곳이 최근 ${gr.weeks.length}주 동안 한 답 ${num(gr.answers)}편에서 폰 이름을 셌습니다.</p><p class="source">출처: ${out("https://www.genrank.com/ko-kr/c/products-electronics-phones", "GenRank.com 휴대폰 분류")}, ${V.range(gr.weeks)} 측정<span data-stale></span></p></div></section><section class="band is-sheet"><div class="wrap">${asks(rel)}</div></section>` });
 // 휴대폰 분류 쪽. 종류별로 모으고, 이름으로 찾을 수 있다.
 const paged = phones.filter((p) => p.page), KINDS = [["flip", "버튼이 있는 폴더폰", (p) => p.flip], ["galaxy", "갤럭시", (p) => p.kind === "galaxy" && !p.flip], ["iphone", "아이폰", (p) => p.kind === "iphone"], ["android", "그 밖의 안드로이드", (p) => p.kind === "android" && !p.flip]].map(([id, ko, test]) => ({ id, ko, list: paged.filter(test) })), dies = (p) => V.noTalk(V.follow("galaxy", p));
 page({
